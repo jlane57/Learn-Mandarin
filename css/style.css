@@ -60,7 +60,7 @@ button:disabled {
 }
 
 .site-header {
-  padding: 0.5rem max(0.75rem, calc((100vw - 84rem) / 2));
+  padding: 0.5rem max(0.5rem, calc((100vw - 100rem) / 2));
   border-bottom: 1px solid var(--border);
   background: rgb(255 255 255 / 92%);
 }
@@ -73,7 +73,7 @@ button:disabled {
 }
 
 main {
-  width: min(100% - 1.5rem, 84rem);
+  width: min(100% - 1rem, 100rem);
   margin: 0 auto;
   padding: 1rem 0;
 }
@@ -281,9 +281,9 @@ input:focus-visible {
   bottom: 0;
   left: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
-  padding: 0.25rem 0.5rem;
-  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 0;
+  padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--border);
   background: var(--surface);
 }
