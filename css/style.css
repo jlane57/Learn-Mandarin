@@ -459,8 +459,8 @@ input:focus-visible {
   align-content: center;
   gap: 0.75rem;
   width: min(100%, 36rem);
+  min-width: 0;
   min-height: 17rem;
-  aspect-ratio: 2 / 1;
   margin-inline: auto;
   padding: clamp(1rem, 3vw, 1.5rem);
   border: 1px solid #c7d4ca;
@@ -1099,5 +1099,73 @@ body:not(.colorblind-mode) .compact-status-mark {
   .character-grid {
     grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
     gap: 0.4rem;
+  }
+}
+
+/* ---- Mobile polish ---- */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Remove the tap delay and the grey tap flash on controls. */
+button,
+a,
+select,
+label,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 16px fields stop iOS from zooming into them (the zoom also widens the page). */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+
+/* Room for the notch and home indicator when installed as an app. */
+.site-header {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+/* Footer links were 15px tall; make them comfortable to tap. */
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.25rem;
+}
+
+@media (max-width: 600px) {
+  .flashcard {
+    min-height: 14rem;
+    padding: 1rem;
+  }
+
+  /* One compact row of four stats instead of two tall rows, so the card sits higher. */
+  .progress-overview {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0.75rem 0;
+  }
+
+  .progress-tile {
+    min-height: 4.25rem;
+    padding: 0.5rem 0.35rem;
+    text-align: center;
+  }
+
+  .progress-tile strong {
+    font-size: 1.3rem;
+  }
+
+  .progress-tile span {
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+
+  .study-answer .rating-buttons {
+    margin-top: 0.75rem;
   }
 }
