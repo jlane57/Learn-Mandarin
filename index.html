@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <title>Mandarin Learning</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body class="colorblind-mode">
+    <header class="site-header">
+      <a class="wordmark" href="./" aria-label="Mandarin Learning home">Mandarin Learning</a>
+    </header>
+
+    <main>
+      <section id="study" class="page" aria-labelledby="study-title">
+        <p class="eyebrow">Your learning space</p>
+        <h1 id="study-title">Study</h1>
+        <p class="empty-state">
+          No vocabulary dataset is available yet. Add a verified dataset to
+          <code>data/vocab.json</code> to begin studying.
+        </p>
+        <div class="status-section">
+          <h2>Card status</h2>
+          <ul class="status-legend" aria-label="Card status legend">
+            <li><span class="status-swatch status-unseen" aria-hidden="true">○</span> Unseen</li>
+            <li><span class="status-swatch status-lapsed" aria-hidden="true">×</span> Lapsed</li>
+            <li><span class="status-swatch status-learning" aria-hidden="true">◷</span> Learning</li>
+            <li><span class="status-swatch status-young" aria-hidden="true">◵</span> Young</li>
+            <li><span class="status-swatch status-mature" aria-hidden="true">●</span> Mature</li>
+            <li><span class="status-swatch status-mastered" aria-hidden="true">★</span> Mastered</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="library" class="page" aria-labelledby="library-title" hidden>
+        <p class="eyebrow">Explore your words</p>
+        <h1 id="library-title">Library</h1>
+        <p class="empty-state">A library will appear when verified vocabulary data is available.</p>
+      </section>
+
+      <section id="practice" class="page" aria-labelledby="practice-title" hidden>
+        <p class="eyebrow">Build your skills</p>
+        <h1 id="practice-title">Practice</h1>
+        <p class="empty-state">Practice activities will be available in a later phase.</p>
+      </section>
+
+      <section id="settings" class="page" aria-labelledby="settings-title" hidden>
+        <p class="eyebrow">Your preferences</p>
+        <h1 id="settings-title">Settings</h1>
+        <div class="settings-group">
+          <label class="setting-row" for="colorblind-mode">
+            <span>
+              <strong>Colorblind-friendly status symbols</strong>
+              <small>Show a symbol alongside every status color.</small>
+            </span>
+            <input id="colorblind-mode" type="checkbox" checked>
+          </label>
+        </div>
+        <div class="settings-group">
+          <h2>Progress backup</h2>
+          <p>Export a copy of your progress or restore a previous backup.</p>
+          <button id="export-progress" class="button" type="button">Export progress</button>
+          <label class="file-picker">
+            <span>Import progress backup</span>
+            <input id="import-progress" type="file" accept="application/json,.json">
+          </label>
+          <p id="backup-message" class="message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-button" type="button" data-page="study" aria-current="page">
+        <span aria-hidden="true">学</span><span>Study</span>
+      </button>
+      <button class="nav-button" type="button" data-page="library">
+        <span aria-hidden="true">书</span><span>Library</span>
+      </button>
+      <button class="nav-button" type="button" data-page="practice">
+        <span aria-hidden="true">练</span><span>Practice</span>
+      </button>
+      <button class="nav-button" type="button" data-page="settings">
+        <span aria-hidden="true">⚙</span><span>Settings</span>
+      </button>
+    </nav>
+  </body>
+</html>
