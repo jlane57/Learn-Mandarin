@@ -1,4 +1,4 @@
-const CACHE_NAME = "learn-mandarin-v11";
+const CACHE_NAME = "learn-mandarin-v12";
 // Hanzi Writer and its stroke data come from CDNs. They are saved here the
 // first time writing practice is used so it keeps working offline. The name
 // does not start with "learn-mandarin-", so app updates do not delete it.

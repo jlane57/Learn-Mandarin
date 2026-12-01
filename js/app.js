@@ -22,6 +22,9 @@ import {
   makeTatoebaCloze,
 } from "./tatoeba.js";
 
+// Tells the safety net in index.html that this script started.
+window.__appStarted = true;
+
 const pages = [...document.querySelectorAll(".page")];
 const navigationButtons = [...document.querySelectorAll("[data-page]")];
 const colorblindToggle = document.querySelector("#colorblind-mode");
@@ -1502,16 +1505,56 @@ readerSegments.addEventListener("click", (event) => {
   if (token) lookupReaderWord(token.dataset.readerWord);
 });
 
-async function loadVocabulary() {
+const VOCABULARY_TIMEOUT_MS = 30000;
+const retryLoad = document.querySelector("#retry-load");
+
+async function fetchVocabulary() {
+  // A request that never finishes would leave "Loading…" on screen forever,
+  // so give up after a while and let the person retry.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), VOCABULARY_TIMEOUT_MS);
   try {
-    const response = await fetch("./data/vocab.json");
-    if (!response.ok) throw new Error(`Vocabulary request failed (${response.status}).`);
+    const response = await fetch("./data/vocab.json", { signal: controller.signal });
+    if (!response.ok) throw new Error(`The vocabulary file request failed (HTTP ${response.status}).`);
     const dataset = await response.json();
     if (!Array.isArray(dataset.items) || dataset.items.length === 0) {
       throw new Error("The vocabulary file does not contain any words.");
     }
-    vocabulary = dataset.items;
+    return dataset.items;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("Loading took longer than 30 seconds. Check your connection.");
+    if (error instanceof SyntaxError) throw new Error("The vocabulary file could not be read (it may be damaged or cut off).");
+    if (error instanceof TypeError) throw new Error("The network request failed. Check your connection.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function showVocabularyError(message) {
+  datasetMessage.hidden = false;
+  datasetMessage.textContent = message;
+  retryLoad.hidden = false;
+}
+
+async function loadVocabulary() {
+  retryLoad.hidden = true;
+  datasetMessage.hidden = false;
+  datasetMessage.textContent = "Loading vocabulary… (a one-time download of about 2.5 MB)";
+
+  try {
+    vocabulary = await fetchVocabulary();
+  } catch (error) {
+    const hint = location.protocol === "file:"
+      ? " This page was opened as a file. Serve the folder over HTTP instead (for example, run python3 -m http.server)."
+      : "";
+    showVocabularyError(`Vocabulary could not be loaded: ${error.message}${hint}`);
+    return;
+  }
+
+  try {
     datasetMessage.hidden = true;
+    retryLoad.hidden = true;
     studyContent.hidden = false;
     libraryContent.hidden = false;
     searchContent.hidden = false;
@@ -1524,10 +1567,14 @@ async function loadVocabulary() {
     renderSearch();
     renderReaderText();
     refreshOverview();
+    window.__vocabularyLoaded = true;
   } catch (error) {
-    datasetMessage.textContent = `Vocabulary could not be loaded: ${error.message} Serve this folder over HTTP (for example, run python3 -m http.server) and reload.`;
+    // The data loaded, but drawing the page failed. Say that, with the cause.
+    showVocabularyError(`The vocabulary loaded, but the page could not be drawn: ${error.message}`);
   }
 }
+
+retryLoad.addEventListener("click", loadVocabulary);
 
 async function loadCharacterData() {
   try {
