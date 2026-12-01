@@ -74,9 +74,9 @@ button:disabled {
 }
 
 main {
-  width: min(100% - 2rem, 92rem);
+  width: min(100% - 2rem, 88rem);
   margin: 0 auto;
-  padding: 1.5rem 0 2rem;
+  padding: clamp(1.5rem, 4vw, 3rem) 0 2rem;
 }
 
 .page h1 {
@@ -87,17 +87,8 @@ main {
 }
 
 .page-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
   text-align: center;
-}
-
-.page-heading .eyebrow {
-  margin: 0;
 }
 
 .eyebrow {
@@ -136,6 +127,12 @@ code {
 #dataset-message,
 #study-message {
   text-align: center;
+}
+
+.status-section {
+  width: min(100%, 76rem);
+  margin-right: auto;
+  margin-left: auto;
 }
 
 .settings-group {
@@ -363,7 +360,8 @@ input:focus-visible {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: 0.75rem;
-  margin: 1.25rem 0;
+  width: min(100%, 76rem);
+  margin: 1.5rem auto;
 }
 
 .progress-tile {
@@ -396,7 +394,12 @@ input:focus-visible {
 .study-session,
 .library-tools,
 .quiz-area {
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.study-session {
+  display: grid;
+  justify-items: center;
 }
 
 .library-tools {
@@ -410,6 +413,10 @@ input:focus-visible {
   width: min(100%, 54rem);
   margin-right: auto;
   margin-left: auto;
+}
+
+.quiz-area {
+  text-align: center;
 }
 
 .search-field,
@@ -426,16 +433,18 @@ input:focus-visible {
 .flashcard {
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: 1rem;
-  width: min(100%, 54rem);
-  min-height: 18rem;
+  width: min(100%, 27rem);
+  min-height: 24rem;
+  aspect-ratio: 5 / 6;
   margin-inline: auto;
   padding: clamp(1.25rem, 4vw, 2rem);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
+  border: 1px solid #c7d4ca;
+  border-radius: 1.5rem;
   background: var(--surface);
   text-align: center;
-  box-shadow: 0 0.4rem 1.5rem rgb(24 42 32 / 6%);
+  box-shadow: 0 0.65rem 2rem rgb(24 42 32 / 9%);
 }
 
 .hanzi {
@@ -454,7 +463,7 @@ input:focus-visible {
 }
 
 .study-answer {
-  width: min(100%, 34rem);
+  width: 100%;
 }
 
 .meaning-list {
@@ -540,7 +549,8 @@ input:focus-visible {
 .word-list {
   display: grid;
   gap: 0.75rem;
-  margin: 1rem 0;
+  width: min(100%, 76rem);
+  margin: 1rem auto;
   padding: 0;
   list-style: none;
 }
@@ -598,7 +608,7 @@ input:focus-visible {
 .search-field,
 .practice-mode-field {
   max-width: 36rem;
-  margin: 0.5rem 0 1rem;
+  margin: 0.5rem auto 1rem;
 }
 
 .practice-filters {
@@ -864,13 +874,15 @@ body:not(.colorblind-mode) .character-status-mark {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.2rem;
-  margin: 1rem 0 1.5rem;
+  width: min(100%, 76rem);
+  margin: 1rem auto 1.5rem;
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--surface);
   font-size: 1.2rem;
   line-height: 1.8;
+  text-align: center;
 }
 
 .reader-token {
