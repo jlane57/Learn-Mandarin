@@ -5,7 +5,7 @@ JavaScript modules; there is no build step.
 
 ## Run locally
 
-Serve this directory over HTTP (ES modules and the vocabulary JSON are loaded by
+Serve this directory over HTTP (ES modules and the JSON datasets are loaded by
 the browser):
 
 ```sh
@@ -13,9 +13,10 @@ python3 -m http.server 8000
 ```
 
 Then open `http://localhost:8000`. The app has no sign-up or API key. The app
-shell and vocabulary are cached for offline use. HanziWriter and its stroke data
-are loaded from jsDelivr only when you start writing practice, so that feature
-requires an internet connection.
+shell, vocabulary, and ranked character list are cached for offline use.
+HanziWriter is loaded from jsDelivr or unpkg when you use writing practice, and
+stroke data has an upstream repository fallback. Tatoeba examples are fetched
+only when requested, so both features need an internet connection.
 
 Run the unit tests with `npm test` (Node.js is required for tests only).
 
@@ -25,9 +26,13 @@ Run the unit tests with `npm test` (Node.js is required for tests only).
   scheduling, streaks, tone-colored characters and pinyin, and saved review
   progress.
 - **Library:** search Chinese, pinyin, and English meanings; filter by HSK
-  standard, level, or review progress; switch between full details and a compact
-  status-colored character grid.
-- **Search:** look up Chinese, pinyin, or English in the full vocabulary corpus.
+  standard, level, or review progress; switch word entries between full and
+  compact views; browse the top 3,000 frequency-ranked characters in a
+  status-colored grid with status filters, rank jumping, notes, audio, animation,
+  writing practice, and study-deck actions.
+- **Search:** look up Chinese, pinyin, or English in the full vocabulary corpus;
+  open the official Tatoeba search for an entry and make cloze practice from
+  copied sentences with contributor, license, and source attribution.
 - **Practice:** multiple-choice vocabulary and tone-listening quizzes, two-tone
   drills, and HanziWriter stroke-order writing sessions with animation and quiz
   modes, separately scheduled production cards, and hints after three mistakes.
@@ -37,14 +42,17 @@ Run the unit tests with `npm test` (Node.js is required for tests only).
 - **Settings:** pinyin visibility, daily new-card limit, accessible status
   symbols, JSON progress backup/restore, and backup reminders.
 - **Installable:** a web app manifest and service worker cache the static app
-  shell and vocabulary. The HanziWriter CDN is not cached.
+  shell, vocabulary, and character-frequency list. External libraries and API
+  results are not cached.
 - **Study quality of life:** next-week review forecast and mnemonic notes for
-  cards missed eight or more times.
+  cards missed eight or more times, plus cloze exercises from sourced Tatoeba
+  examples.
 
 See [About and credits](./about.html) and [`data/NOTICE.md`](data/NOTICE.md)
-for source and license information. Character frequency rankings and Tatoeba
-sentences are not included because their source datasets are not present; the
-site does not fabricate those data.
+for source and license information. Tatoeba searches open only after the learner
+selects “Find Tatoeba examples”; pasted sentence text is not stored. There are
+no analytics or background requests. Measure words and radical/component
+breakdowns are omitted because no sourced dataset for them is bundled.
 
 The bundled dataset combines HSK 3.0 (2025 outline) and HSK 2.0 (2009 standard)
 lists. It contains 11,111 unique words, pinyin, levels, parts of speech where

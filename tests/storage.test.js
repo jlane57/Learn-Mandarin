@@ -44,6 +44,7 @@ test("version 1 progress migrates recognition cards without losing schedules", (
   assert.deepEqual(migrated.cards["rec:hsk:爱"], legacy.cards["hsk:爱"]);
   assert.equal(migrated.settings.newPerDay, 15);
   assert.equal(migrated.settings.libraryViewMode, "full");
+  assert.equal(migrated.settings.libraryContentMode, "words");
   assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).version, 2);
 });
 

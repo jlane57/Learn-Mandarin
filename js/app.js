@@ -11,6 +11,16 @@ import { filterVocabulary } from "./vocabulary.js";
 import { selectWritingCharacters } from "./writing.js";
 import { segmentChineseText } from "./reader.js";
 import { getPinyinTones, toneForPinyinSyllable } from "./tones.js";
+import {
+  countKnownCharacters,
+  filterCharacters,
+  getCharacterStatus,
+} from "./characters.js";
+import {
+  buildTatoebaSearchUrl,
+  isTatoebaSentenceUrl,
+  makeTatoebaCloze,
+} from "./tatoeba.js";
 
 const pages = [...document.querySelectorAll(".page")];
 const navigationButtons = [...document.querySelectorAll("[data-page]")];
@@ -18,6 +28,9 @@ const colorblindToggle = document.querySelector("#colorblind-mode");
 const backupMessage = document.querySelector("#backup-message");
 const backupReminder = document.querySelector("#backup-reminder");
 const libraryViewMode = document.querySelector("#library-view-mode");
+const libraryContentType = document.querySelector("#library-content-type");
+const wordLibraryControls = document.querySelector("#word-library-controls");
+const characterLibraryControls = document.querySelector("#character-library-controls");
 
 let progress = loadProgress();
 if (!progress) {
@@ -30,6 +43,7 @@ if (!progress) {
   colorblindToggle.checked = progress.settings.colorblindMode !== false;
   document.body.classList.toggle("colorblind-mode", colorblindToggle.checked);
   libraryViewMode.value = progress.settings.libraryViewMode === "compact" ? "compact" : "full";
+  libraryContentType.value = progress.settings.libraryContentMode === "characters" ? "characters" : "words";
 }
 
 navigationButtons.forEach((button) => {
@@ -105,6 +119,9 @@ document.querySelector("#import-progress").addEventListener("change", async (eve
     progress = loadProgress();
     colorblindToggle.checked = progress.settings.colorblindMode !== false;
     libraryViewMode.value = progress.settings.libraryViewMode === "compact" ? "compact" : "full";
+    libraryContentType.value =
+      progress.settings.libraryContentMode === "characters" ? "characters" : "words";
+    updateLibraryContentType();
     document.body.classList.toggle("colorblind-mode", colorblindToggle.checked);
     document.querySelector("#show-pinyin").checked = progress.settings.showPinyin !== false;
     document.querySelector("#new-per-day").value = String(progress.settings.newPerDay || 10);
@@ -117,6 +134,7 @@ document.querySelector("#import-progress").addEventListener("change", async (eve
     if (vocabulary.length) {
       startStudy();
       renderLibrary();
+      renderCharacterLibrary();
       renderSearch();
       renderReaderText();
       refreshOverview();
@@ -182,14 +200,43 @@ const writingMode = document.querySelector("#writing-mode");
 const searchResults = document.querySelector("#search-results");
 const searchCount = document.querySelector("#search-count");
 const libraryMessage = document.querySelector("#library-message");
+const characterLibraryMessage = document.querySelector("#character-library-message");
 const searchMessage = document.querySelector("#search-message");
 const readerInput = document.querySelector("#reader-input");
 const readerMessage = document.querySelector("#reader-message");
 const readerSegments = document.querySelector("#reader-segments");
 const readerLookupMessage = document.querySelector("#reader-lookup-message");
 const readerResults = document.querySelector("#reader-results");
+const characterGrid = document.querySelector("#character-grid");
+const characterStatusFilter = document.querySelector("#character-status-filter");
+const characterRankInput = document.querySelector("#character-rank");
+const characterProgress = document.querySelector("#character-progress");
+const characterProgressLabel = document.querySelector("#character-progress-label");
+const characterDialog = document.querySelector("#character-dialog");
+const characterDialogTitle = document.querySelector("#character-dialog-title");
+const characterDialogHanzi = document.querySelector("#character-dialog-hanzi");
+const characterDialogRank = document.querySelector("#character-dialog-rank");
+const characterDialogEntries = document.querySelector("#character-dialog-entries");
+const characterDialogMessage = document.querySelector("#character-dialog-message");
+const characterAnimationBoard = document.querySelector("#character-animation-board");
+const characterNotes = document.querySelector("#character-notes");
+const characterStudyButton = document.querySelector("#character-dialog-study");
+const tatoebaSection = document.querySelector("#tatoeba-section");
+const tatoebaMessage = document.querySelector("#tatoeba-message");
+const tatoebaResults = document.querySelector("#tatoeba-results");
+const tatoebaSearchLink = document.querySelector("#tatoeba-search-link");
+const tatoebaClozeForm = document.querySelector("#tatoeba-cloze-form");
+const tatoebaChineseSentence = document.querySelector("#tatoeba-chinese-sentence");
+const tatoebaEnglishTranslation = document.querySelector("#tatoeba-english-translation");
+const tatoebaContributor = document.querySelector("#tatoeba-contributor");
+const tatoebaLicense = document.querySelector("#tatoeba-license");
+const tatoebaSourceUrl = document.querySelector("#tatoeba-source-url");
 
 let vocabulary = [];
+let characters = [];
+let characterLoadError = "";
+let activeCharacter = null;
+let activeTatoebaWord = "";
 let studySession = [];
 let studyIndex = 0;
 let currentStudyWord = null;
@@ -206,6 +253,8 @@ let writingComplete = false;
 let writingHintVisible = false;
 let writingMistakes = 0;
 let hanziWriterPromise = null;
+let characterLimit = 200;
+let characterStartRank = 1;
 
 const statusNames = {
   unseen: "Not started",
@@ -406,7 +455,72 @@ function renderLibrary() {
   showMoreWords.hidden = visible.length >= results.length;
 }
 
-function renderWordCard(word, compact = false) {
+function renderCharacterLibrary() {
+  const known = countKnownCharacters(characters, progress);
+  characterProgress.max = characters.length || 3000;
+  characterProgress.value = known;
+  characterProgressLabel.textContent =
+    `${known.toLocaleString()} / ${(characters.length || 3000).toLocaleString()} characters known`;
+  characterGrid.replaceChildren();
+
+  if (!characters.length) {
+    characterLibraryMessage.textContent = characterLoadError || "Loading character frequency data…";
+    document.querySelector("#show-more-characters").hidden = true;
+    return;
+  }
+
+  const matches = filterCharacters(characters, {
+    status: characterStatusFilter.value,
+    startRank: characterStartRank,
+    limit: characters.length,
+    progress,
+  });
+  const visible = matches.slice(0, characterLimit);
+  if (!visible.length) {
+    characterLibraryMessage.textContent = "No characters match this status filter at or after the selected rank.";
+  } else {
+    characterLibraryMessage.textContent =
+      `Showing ranks ${visible[0].rank.toLocaleString()}–${visible.at(-1).rank.toLocaleString()} of ${matches.length.toLocaleString()} matching characters.`;
+    visible.forEach((character) => {
+      const status = getCharacterStatus(character, progress);
+      const item = makeElement("li", `character-tile status-${status}`);
+      const button = makeElement("button", "");
+      button.type = "button";
+      button.dataset.characterRank = String(character.rank);
+      button.setAttribute(
+        "aria-label",
+        `Rank ${character.rank}, ${character.hanzi}, ${statusNames[status]}. Open details.`,
+      );
+      const glyph = makeElement("span", "character-glyph", character.hanzi);
+      glyph.lang = "zh";
+      const rank = makeElement("span", "character-rank", String(character.rank));
+      rank.setAttribute("aria-hidden", "true");
+      const marker = makeElement("span", "character-status-mark", statusSymbols[status]);
+      marker.setAttribute("aria-hidden", "true");
+      button.append(glyph, rank, marker);
+      item.append(button);
+      characterGrid.append(item);
+    });
+  }
+  document.querySelector("#show-more-characters").hidden = visible.length >= matches.length;
+}
+
+function updateLibraryContentType() {
+  const characterMode = libraryContentType.value === "characters";
+  wordLibraryControls.hidden = characterMode;
+  characterLibraryControls.hidden = !characterMode;
+  document.querySelector("#library-count").hidden = characterMode;
+  libraryMessage.hidden = characterMode;
+  vocabularyResults.hidden = characterMode;
+  showMoreWords.hidden = characterMode || showMoreWords.hidden;
+  characterLibraryMessage.hidden = !characterMode;
+  characterGrid.hidden = !characterMode;
+  document.querySelector("#show-more-characters").hidden = !characterMode;
+  if (characterMode) renderCharacterLibrary();
+  else renderLibrary();
+}
+
+function renderWordCard(word, compact = false, includeExamples = false) {
   const status = getCardStatus(`rec:${word.id}`, progress);
   const meanings = word.meanings?.length
     ? word.meanings
@@ -457,6 +571,12 @@ function renderWordCard(word, compact = false) {
     study.removeAttribute("data-study-word");
   }
   actions.append(listen, study);
+  if (includeExamples && /\p{Script=Han}/u.test(word.word)) {
+    const examples = makeElement("button", "button button-secondary", "Find Tatoeba examples");
+    examples.type = "button";
+    examples.dataset.tatoebaWord = word.word;
+    actions.append(examples);
+  }
   item.append(actions);
   return item;
 }
@@ -484,11 +604,142 @@ function renderSearch() {
   if (!visible.length) {
     searchResults.append(makeElement("li", "empty-state", "No matching words found."));
   } else {
-    visible.forEach((word) => searchResults.append(renderWordCard(word)));
+    visible.forEach((word) => searchResults.append(renderWordCard(word, false, true)));
   }
   searchCount.textContent = results.length > visible.length
     ? `Showing ${visible.length} of ${results.length.toLocaleString()} matching words.`
     : `${results.length.toLocaleString()} matching ${results.length === 1 ? "word" : "words"}.`;
+}
+
+function openCharacterDialog(character) {
+  activeCharacter = character;
+  characterDialogTitle.textContent = `Character details · Rank ${character.rank}`;
+  characterDialogHanzi.textContent = character.hanzi;
+  characterDialogRank.textContent = `Frequency rank ${character.rank.toLocaleString()}`;
+  characterDialogMessage.textContent = "";
+  characterAnimationBoard.replaceChildren();
+  characterNotes.value = progress?.cards?.[`prod:${character.hanzi}`]?.notes ?? "";
+  characterNotes.disabled = !progress;
+  document.querySelector("#save-character-notes").disabled = !progress;
+
+  const entries = vocabulary.filter((word) => word.word === character.hanzi);
+  characterDialogEntries.replaceChildren();
+  if (!entries.length) {
+    characterDialogEntries.append(
+      makeElement("p", "message", "No exact dictionary entry for this character is available in the bundled vocabulary."),
+    );
+  } else {
+    entries.forEach((word) => {
+      const entry = makeElement("section", "character-entry");
+      const pinyin = makeElement("p", "word-pinyin");
+      renderPinyin(pinyin, word.pinyin);
+      entry.append(pinyin);
+      const meanings = makeElement("ul", "meaning-list");
+      (word.meanings?.length ? word.meanings : ["Meaning unavailable in this entry."])
+        .forEach((meaning) => meanings.append(makeElement("li", "", meaning)));
+      entry.append(meanings);
+      characterDialogEntries.append(entry);
+    });
+  }
+  characterStudyButton.disabled = entries.length === 0;
+  characterStudyButton.dataset.studyWord = entries[0]?.id ?? "";
+  characterDialog.showModal();
+}
+
+async function animateCharacter(character) {
+  characterDialogMessage.textContent = "Loading stroke order…";
+  characterAnimationBoard.replaceChildren();
+  try {
+    const HanziWriter = await loadHanziWriter();
+    characterDialogMessage.textContent = "";
+    HanziWriter.create(characterAnimationBoard, character.hanzi, {
+      width: 220,
+      height: 220,
+      padding: 18,
+      strokeColor: "#245c49",
+      radicalColor: "#245c49",
+      highlightColor: "#d97735",
+      outlineColor: "#d4ddd5",
+      charDataLoader: loadCharacterStrokeData,
+      onLoadCharDataError: () => {
+        characterDialogMessage.textContent =
+          `Stroke data for ${character.hanzi} could not be loaded. Check your connection and try again.`;
+      },
+    }).animateCharacter();
+  } catch (error) {
+    characterDialogMessage.textContent = `${error.message} Check your connection and try again.`;
+  }
+}
+
+function showTatoebaExamples(word) {
+  tatoebaSection.hidden = false;
+  tatoebaResults.replaceChildren();
+  tatoebaClozeForm.reset();
+  activeTatoebaWord = word;
+  tatoebaSearchLink.href = buildTatoebaSearchUrl(word);
+  tatoebaSearchLink.textContent = `Open Tatoeba results for ${word}`;
+  tatoebaMessage.textContent =
+    `Search ${word} on Tatoeba, then paste a source sentence and its attribution below.`;
+}
+
+function renderTatoebaCloze(event) {
+  event.preventDefault();
+  tatoebaResults.replaceChildren();
+  const sentence = tatoebaChineseSentence.value.trim();
+  const translation = tatoebaEnglishTranslation.value.trim();
+  const author = tatoebaContributor.value.trim();
+  const license = tatoebaLicense.value;
+  const sourceUrl = tatoebaSourceUrl.value.trim();
+  const cloze = makeTatoebaCloze(sentence, activeTatoebaWord);
+  if (!cloze) {
+    tatoebaMessage.textContent = `The sentence must contain ${activeTatoebaWord}.`;
+    return;
+  }
+  if (!translation || !author || !license || !isTatoebaSentenceUrl(sourceUrl)) {
+    tatoebaMessage.textContent =
+      "Enter the source translation, contributor, supported license, and official Tatoeba sentence URL.";
+    return;
+  }
+
+  const item = makeElement("li", "tatoeba-entry");
+  const prompt = makeElement("p", "tatoeba-chinese", cloze);
+  prompt.lang = "zh";
+  item.append(prompt, makeElement("p", "tatoeba-translation", translation));
+  const answer = makeElement("input");
+  answer.type = "text";
+  answer.autocomplete = "off";
+  answer.setAttribute("aria-label", `Type the missing word in ${sentence}`);
+  const check = makeElement("button", "button button-secondary", "Check answer");
+  check.type = "button";
+  const feedback = makeElement("p", "message");
+  feedback.setAttribute("role", "status");
+  check.addEventListener("click", () => {
+    feedback.textContent = answer.value.trim() === activeTatoebaWord
+      ? "Correct!"
+      : `Not quite. The missing word is ${activeTatoebaWord}.`;
+  });
+  item.append(answer, check, feedback);
+
+  const attribution = makeElement(
+    "p",
+    "tatoeba-attribution",
+    `${license} · Sentence by ${author} · `,
+  );
+  const source = makeElement("a", "", "Tatoeba source");
+  source.href = sourceUrl;
+  source.target = "_blank";
+  source.rel = "noreferrer";
+  attribution.append(source);
+  const licenseLink = makeElement("a", "", "License details");
+  licenseLink.href = license === "CC0 1.0"
+    ? "https://creativecommons.org/publicdomain/zero/1.0/"
+    : "https://creativecommons.org/licenses/by/2.0/fr/";
+  licenseLink.target = "_blank";
+  licenseLink.rel = "noreferrer";
+  attribution.append(document.createTextNode(" · "), licenseLink);
+  item.append(attribution);
+  tatoebaResults.append(item);
+  tatoebaMessage.textContent = "Cloze created from the sourced sentence. It is not saved to browser storage.";
 }
 
 function renderReaderText() {
@@ -597,26 +848,65 @@ function loadHanziWriter() {
   if (hanziWriterPromise) return hanziWriterPromise;
 
   hanziWriterPromise = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.2/dist/hanzi-writer.min.js";
-    script.async = true;
-    script.addEventListener("load", () => {
-      if (window.HanziWriter) {
-        resolve(window.HanziWriter);
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.2/dist/hanzi-writer.min.js",
+      "https://unpkg.com/hanzi-writer@3.7.2/dist/hanzi-writer.min.js",
+    ];
+    let sourceIndex = 0;
+    const tryNextSource = () => {
+      if (sourceIndex >= sources.length) {
+        hanziWriterPromise = null;
+        reject(new Error("HanziWriter could not be downloaded from the available CDNs."));
         return;
       }
-      hanziWriterPromise = null;
-      script.remove();
-      reject(new Error("HanziWriter loaded without its browser API."));
-    }, { once: true });
-    script.addEventListener("error", () => {
-      hanziWriterPromise = null;
-      script.remove();
-      reject(new Error("HanziWriter could not be downloaded."));
-    }, { once: true });
-    document.head.append(script);
+      const script = document.createElement("script");
+      script.src = sources[sourceIndex];
+      sourceIndex += 1;
+      script.async = true;
+      script.addEventListener("load", () => {
+        if (window.HanziWriter) {
+          resolve(window.HanziWriter);
+          return;
+        }
+        script.remove();
+        tryNextSource();
+      }, { once: true });
+      script.addEventListener("error", () => {
+        script.remove();
+        tryNextSource();
+      }, { once: true });
+      document.head.append(script);
+    };
+    tryNextSource();
   });
   return hanziWriterPromise;
+}
+
+function loadCharacterStrokeData(character, onLoad, onError) {
+  const encodedCharacter = encodeURIComponent(character);
+  const sources = [
+    `https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodedCharacter}.json`,
+    `https://unpkg.com/hanzi-writer-data@2.0.1/${encodedCharacter}.json`,
+    `https://raw.githubusercontent.com/chanind/hanzi-writer-data/master/data/${encodedCharacter}.json`,
+  ];
+
+  const trySource = async (index, previousError = null) => {
+    if (index >= sources.length) {
+      onError(previousError ?? new Error(`No stroke data found for ${character}.`));
+      return;
+    }
+    let data;
+    try {
+      const response = await fetch(sources[index]);
+      if (!response.ok) throw new Error(`Stroke-data request failed (${response.status}).`);
+      data = await response.json();
+    } catch (error) {
+      await trySource(index + 1, error);
+      return;
+    }
+    onLoad(data);
+  };
+  void trySource(0);
 }
 
 function renderWritingCharacter() {
@@ -654,7 +944,7 @@ function renderWritingCharacter() {
     highlightColor: "#d97735",
     outlineColor: "#d4ddd5",
     drawingColor: "#274f3b",
-    baseUrl: "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/",
+    charDataLoader: loadCharacterStrokeData,
     onLoadCharDataError: () => {
       writingFeedback.textContent =
         `Stroke data for ${character} could not be loaded. Check your connection and try again.`;
@@ -712,6 +1002,7 @@ function renderWritingCharacter() {
       progress = updated;
       refreshOverview();
       renderLibrary();
+      renderCharacterLibrary();
       renderSearch();
       writingFeedback.textContent = writingMistakes >= 3
         ? "Practice saved. This character is scheduled to review again soon."
@@ -720,14 +1011,16 @@ function renderWritingCharacter() {
   });
 }
 
-async function startWriting() {
-  writingCharacters = selectWritingCharacters(vocabulary, {
-    standard: practiceStandard.value,
-    level: practiceLevel.value,
-    count: Number(writingCount.value),
-    progress,
-    now: new Date(),
-  });
+async function startWriting(onlyCharacters = null) {
+  writingCharacters = Array.isArray(onlyCharacters)
+    ? [...new Set(onlyCharacters.filter((character) => /\p{Script=Han}/u.test(character)))]
+    : selectWritingCharacters(vocabulary, {
+      standard: practiceStandard.value,
+      level: practiceLevel.value,
+      count: Number(writingCount.value),
+      progress,
+      now: new Date(),
+    });
   writingIndex = 0;
   writingComplete = false;
   quizArea.hidden = true;
@@ -860,6 +1153,7 @@ function saveSettings(change) {
   refreshOverview();
   renderStudyCard();
   renderLibrary();
+  renderCharacterLibrary();
   renderSearch();
   return true;
 }
@@ -909,6 +1203,14 @@ libraryViewMode.addEventListener("change", () => {
     libraryViewMode.value = progress?.settings?.libraryViewMode === "compact" ? "compact" : "full";
   }
 });
+libraryContentType.addEventListener("change", () => {
+  const mode = libraryContentType.value;
+  if (!saveSettings((updated) => { updated.settings.libraryContentMode = mode; })) {
+    libraryContentType.value =
+      progress?.settings?.libraryContentMode === "characters" ? "characters" : "words";
+  }
+  updateLibraryContentType();
+});
 newPerDaySelect.addEventListener("change", () => {
   const amount = Number(newPerDaySelect.value);
   if (!saveSettings((updated) => { updated.settings.newPerDay = amount; })) {
@@ -922,6 +1224,9 @@ searchInput.addEventListener("input", () => {
 });
 dictionarySearch.addEventListener("input", () => {
   searchMessage.textContent = "";
+  tatoebaSection.hidden = true;
+  tatoebaResults.replaceChildren();
+  tatoebaMessage.textContent = "";
   renderSearch();
 });
 [levelFilter, progressFilter].forEach((control) => {
@@ -939,7 +1244,38 @@ showMoreWords.addEventListener("click", () => {
   libraryLimit += 50;
   renderLibrary();
 });
+characterStatusFilter.addEventListener("change", () => {
+  characterStartRank = 1;
+  characterRankInput.value = "1";
+  renderCharacterLibrary();
+});
+document.querySelector("#jump-to-character-rank").addEventListener("click", () => {
+  const rank = Number(characterRankInput.value);
+  if (!Number.isInteger(rank) || rank < 1 || rank > (characters.length || 3000)) {
+    characterLibraryMessage.textContent = `Enter a rank from 1 to ${characters.length || 3000}.`;
+    return;
+  }
+  characterStartRank = rank;
+  characterLimit = 200;
+  renderCharacterLibrary();
+  characterGrid.querySelector("button")?.scrollIntoView({ block: "center", behavior: "smooth" });
+});
+document.querySelector("#show-more-characters").addEventListener("click", () => {
+  characterLimit += 200;
+  renderCharacterLibrary();
+});
+characterGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-character-rank]");
+  if (!button) return;
+  const character = characters.find((item) => item.rank === Number(button.dataset.characterRank));
+  if (character) openCharacterDialog(character);
+});
 function handleWordListClick(event) {
+  const tatoebaButton = event.target.closest("[data-tatoeba-word]");
+  if (tatoebaButton) {
+    showTatoebaExamples(tatoebaButton.dataset.tatoebaWord);
+    return;
+  }
   const studyButton = event.target.closest("[data-study-word]");
   if (studyButton) {
     startStudy(studyButton.dataset.studyWord);
@@ -954,6 +1290,49 @@ function handleWordListClick(event) {
 }
 vocabularyResults.addEventListener("click", handleWordListClick);
 searchResults.addEventListener("click", handleWordListClick);
+tatoebaClozeForm.addEventListener("submit", renderTatoebaCloze);
+document.querySelector("#close-character-dialog").addEventListener("click", () => {
+  characterDialog.close();
+});
+document.querySelector("#character-dialog-listen").addEventListener("click", () => {
+  if (activeCharacter) speak(activeCharacter.hanzi, characterDialogMessage);
+});
+document.querySelector("#character-dialog-animate").addEventListener("click", () => {
+  if (activeCharacter) animateCharacter(activeCharacter);
+});
+document.querySelector("#character-dialog-practice").addEventListener("click", () => {
+  if (!activeCharacter) return;
+  const character = activeCharacter.hanzi;
+  characterDialog.close();
+  practiceMode.value = "writing";
+  practiceMode.dispatchEvent(new Event("change"));
+  setActivePage("practice");
+  startWriting([character]);
+});
+characterStudyButton.addEventListener("click", () => {
+  const wordId = characterStudyButton.dataset.studyWord;
+  if (!wordId) return;
+  characterDialog.close();
+  startStudy(wordId);
+  setActivePage("study");
+});
+document.querySelector("#save-character-notes").addEventListener("click", () => {
+  if (!progress || !activeCharacter) {
+    characterDialogMessage.textContent = "Notes cannot be saved because progress is unreadable.";
+    return;
+  }
+  const updated = copyProgress(progress);
+  const cardId = `prod:${activeCharacter.hanzi}`;
+  updated.cards[cardId] ??= { reps: 0, interval: 0, lapses: 0 };
+  updated.cards[cardId].notes = characterNotes.value.trim();
+  if (!saveProgress(updated)) {
+    characterDialogMessage.textContent = "Notes could not be saved. Check browser storage availability.";
+    return;
+  }
+  progress = updated;
+  characterDialogMessage.textContent = "Notes saved.";
+  renderCharacterLibrary();
+});
 document.querySelector("#start-practice").addEventListener("click", startQuiz);
 document.querySelector("#start-writing").addEventListener("click", startWriting);
 practiceStandard.addEventListener("change", updatePracticeLevelOptions);
@@ -1042,8 +1421,8 @@ async function loadVocabulary() {
     readerContent.hidden = false;
     updateLevelOptions();
     updatePracticeLevelOptions();
+    updateLibraryContentType();
     startStudy();
-    renderLibrary();
     renderSearch();
     renderReaderText();
     refreshOverview();
@@ -1052,12 +1431,30 @@ async function loadVocabulary() {
   }
 }
 
+async function loadCharacterData() {
+  try {
+    const response = await fetch("./data/characters.json");
+    if (!response.ok) throw new Error(`Character data request failed (${response.status}).`);
+    const dataset = await response.json();
+    if (!Array.isArray(dataset.items) || dataset.items.length === 0) {
+      throw new Error("The character file does not contain ranked characters.");
+    }
+    characters = dataset.items;
+    characterLoadError = "";
+  } catch (error) {
+    characters = [];
+    characterLoadError = `Character data could not be loaded: ${error.message}`;
+  }
+  renderCharacterLibrary();
+}
+
 document.querySelector("#export-progress").disabled = !progress;
 if (!progress) {
   backupMessage.textContent = "Saved progress could not be read. It has not been overwritten.";
 }
 updateBackupReminder();
 loadVocabulary();
+loadCharacterData();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("./service-worker.js").catch((error) => {

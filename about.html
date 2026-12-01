@@ -22,17 +22,39 @@
           <a href="./data/NOTICE.md">the vocabulary notice</a>.</p>
       </section>
       <section class="settings-group">
+        <h2>Character frequency</h2>
+        <p>The character library uses the first 3,000 simplified characters from
+          <a href="https://github.com/ruddfawcett/hanziDB.csv">hanziDB.csv</a>, a list based on
+          Jun Da's <a href="https://lingua.mtsu.edu/chinese-computing/">Modern Chinese Character
+          Frequency List</a>. Jun Da's copyright notice permits research and teaching/learning
+          use only; commercial use requires prior written permission. This site displays ranks
+          and characters only. The extracted list is included for this educational, noncommercial
+          project; source terms and attribution are recorded in
+          <a href="./data/NOTICE.md">the data notice</a>.</p>
+      </section>
+      <section class="settings-group">
         <h2>Writing practice</h2>
         <p>Stroke animation and handwriting quizzes use
           <a href="https://github.com/chanind/hanzi-writer">Hanzi Writer</a>, distributed under
-          the MIT license. The library and stroke data are fetched from jsDelivr when writing
-          practice is used.</p>
+          the MIT license. The stroke data comes from Make Me a Hanzi and is distributed under
+          the Arphic Public License. The library and stroke data are fetched from jsDelivr, with
+          unpkg and the upstream data repository as fallbacks, only when writing practice is used.</p>
       </section>
       <section class="settings-group">
-        <h2>Data not bundled</h2>
-        <p>This release does not include a character-frequency/radical dataset, measure-word
-          data, or Tatoeba example sentences. It does not display invented frequency ranks,
-          measure words, or example sentences.</p>
+        <h2>Tatoeba examples</h2>
+        <p>The app opens the
+          <a href="https://tatoeba.org/en/sentences/search?from=cmn&amp;to=eng">official Tatoeba
+          sentence search</a> only when you select “Find Tatoeba examples.” Tatoeba's API
+          restricts cross-origin browser requests, so this static site does not proxy it.
+          You can paste a sentence and its translation, contributor, license, and source link
+          into the cloze tool. The text is used in the current page only and is not saved.
+          Tatoeba sentence downloads are licensed under
+          <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>.</p>
+      </section>
+      <section class="settings-group">
+        <h2>Data not included</h2>
+        <p>The bundled sources do not include measure-word data or a radical/component
+          breakdown. These details are omitted rather than inferred.</p>
       </section>
       <p><a class="button button-secondary" href="./">Return to study</a></p>
     </main>

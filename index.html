@@ -83,40 +83,78 @@
         <h1 id="library-title">Library</h1>
         <div id="library-content" hidden>
           <div class="library-tools">
-            <label class="field-label" for="vocabulary-search">Search Chinese, pinyin, or meaning
-              <input id="vocabulary-search" type="search" autocomplete="off" placeholder="e.g. 你好, ni hao, hello">
+            <label class="field-label" for="library-content-type">Browse
+              <select id="library-content-type">
+                <option value="words">Words</option>
+                <option value="characters">Characters</option>
+              </select>
             </label>
-            <div class="filter-row">
-              <label class="field-label" for="standard-filter">Vocabulary list
-                <select id="standard-filter">
-                  <option value="hsk30">HSK 3.0 (2025)</option>
-                  <option value="hsk20">HSK 2.0 (classic)</option>
-                  <option value="all">Both lists</option>
-                </select>
+            <div id="word-library-controls">
+              <label class="field-label" for="vocabulary-search">Search Chinese, pinyin, or meaning
+                <input id="vocabulary-search" type="search" autocomplete="off" placeholder="e.g. 你好, ni hao, hello">
               </label>
-              <label class="field-label" for="level-filter">Level
-                <select id="level-filter"><option value="all">All levels</option></select>
-              </label>
-              <label class="field-label" for="progress-filter">Progress
-                <select id="progress-filter">
-                  <option value="all">All words</option>
-                  <option value="new">Not started</option>
-                  <option value="learning">Learning</option>
-                  <option value="learned">Young or mature</option>
-                </select>
-              </label>
-              <label class="field-label" for="library-view-mode">View
-                <select id="library-view-mode">
-                  <option value="full">Full details</option>
-                  <option value="compact">Compact grid</option>
-                </select>
-              </label>
+              <div class="filter-row">
+                <label class="field-label" for="standard-filter">Vocabulary list
+                  <select id="standard-filter">
+                    <option value="hsk30">HSK 3.0 (2025)</option>
+                    <option value="hsk20">HSK 2.0 (classic)</option>
+                    <option value="all">Both lists</option>
+                  </select>
+                </label>
+                <label class="field-label" for="level-filter">Level
+                  <select id="level-filter"><option value="all">All levels</option></select>
+                </label>
+                <label class="field-label" for="progress-filter">Progress
+                  <select id="progress-filter">
+                    <option value="all">All words</option>
+                    <option value="new">Not started</option>
+                    <option value="learning">Learning</option>
+                    <option value="learned">Young or mature</option>
+                  </select>
+                </label>
+                <label class="field-label" for="library-view-mode">Word view
+                  <select id="library-view-mode">
+                    <option value="full">Full details</option>
+                    <option value="compact">Compact grid</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div id="character-library-controls" class="character-library-controls" hidden>
+              <div class="filter-row">
+                <label class="field-label" for="character-status-filter">Status
+                  <select id="character-status-filter">
+                    <option value="all">All characters</option>
+                    <option value="unseen">Not started</option>
+                    <option value="learning">Learning or lapsed</option>
+                    <option value="mastered">Mastered</option>
+                  </select>
+                  </label>
+                <label class="field-label" for="character-rank">Jump to rank
+                  <input id="character-rank" type="number" min="1" max="3000" step="1" value="1">
+                </label>
+                <button id="jump-to-character-rank" class="button button-secondary" type="button">Jump</button>
+              </div>
+              <p id="character-progress-label" class="result-count"></p>
+              <progress id="character-progress" max="3000" value="0" aria-label="Characters known"></progress>
+              <p class="word-meta">Known counts characters at young, mature, or mastered status. Each character has its own writing-practice card.</p>
+              <ul class="status-legend character-status-legend" aria-label="Character status legend">
+                <li><span class="status-swatch status-unseen" aria-hidden="true">○</span> Not started</li>
+                <li><span class="status-swatch status-lapsed" aria-hidden="true">×</span> Lapsed</li>
+                <li><span class="status-swatch status-learning" aria-hidden="true">◷</span> Learning</li>
+                <li><span class="status-swatch status-young" aria-hidden="true">◵</span> Young</li>
+                <li><span class="status-swatch status-mature" aria-hidden="true">●</span> Mature</li>
+                <li><span class="status-swatch status-mastered" aria-hidden="true">★</span> Mastered</li>
+              </ul>
             </div>
           </div>
           <p id="library-count" class="result-count" aria-live="polite"></p>
           <p id="library-message" class="message" role="status" aria-live="polite"></p>
           <ul id="vocabulary-results" class="word-list"></ul>
           <button id="show-more-words" class="button button-secondary" type="button" hidden>Show more words</button>
+          <p id="character-library-message" class="message" role="status" aria-live="polite"></p>
+          <ul id="character-grid" class="character-grid" aria-label="Characters ordered by frequency rank"></ul>
+          <button id="show-more-characters" class="button button-secondary" type="button" hidden>Show 200 more characters</button>
         </div>
       </section>
 
@@ -130,6 +168,37 @@
           <p id="search-count" class="result-count" aria-live="polite">Type to look up a word.</p>
           <p id="search-message" class="message" role="status" aria-live="polite"></p>
           <ul id="search-results" class="word-list"></ul>
+          <section id="tatoeba-section" class="tatoeba-section" aria-labelledby="tatoeba-title" hidden>
+            <h2 id="tatoeba-title">Example sentences from Tatoeba</h2>
+            <p id="tatoeba-message" class="message" role="status" aria-live="polite"></p>
+            <a id="tatoeba-search-link" class="button button-secondary" target="_blank" rel="noreferrer">
+              Open official Tatoeba search
+            </a>
+            <p class="word-meta">Tatoeba restricts cross-origin API access, so this static site opens its official search instead of proxying data. Copy the sentence, translation, contributor, and license shown on its source page; the pasted text is not saved or independently verified.</p>
+            <form id="tatoeba-cloze-form" class="tatoeba-cloze-form">
+              <label class="field-label" for="tatoeba-chinese-sentence">Chinese sentence from Tatoeba
+                <textarea id="tatoeba-chinese-sentence" rows="2" required></textarea>
+              </label>
+              <label class="field-label" for="tatoeba-english-translation">English translation
+                <textarea id="tatoeba-english-translation" rows="2" required></textarea>
+              </label>
+              <label class="field-label" for="tatoeba-contributor">Sentence contributor username
+                <input id="tatoeba-contributor" type="text" autocomplete="off" required>
+              </label>
+              <label class="field-label" for="tatoeba-license">License shown on Tatoeba
+                <select id="tatoeba-license" required>
+                  <option value="">Select the source license</option>
+                  <option value="CC BY 2.0 FR">CC BY 2.0 FR</option>
+                  <option value="CC0 1.0">CC0 1.0</option>
+                </select>
+              </label>
+              <label class="field-label" for="tatoeba-source-url">Tatoeba sentence URL
+                <input id="tatoeba-source-url" type="url" placeholder="https://tatoeba.org/en/sentences/123" required>
+              </label>
+              <button class="button" type="submit">Create cloze practice</button>
+            </form>
+            <ul id="tatoeba-results" class="word-list"></ul>
+          </section>
         </div>
       </section>
 
@@ -268,6 +337,34 @@
         </div>
       </section>
     </main>
+
+    <dialog id="character-dialog" class="character-dialog" aria-labelledby="character-dialog-title">
+      <div class="dialog-header">
+        <h2 id="character-dialog-title"></h2>
+        <button id="close-character-dialog" class="icon-button" type="button" aria-label="Close character details">Close</button>
+      </div>
+      <div class="character-dialog-content">
+        <div class="character-dialog-heading">
+          <p id="character-dialog-hanzi" class="character-dialog-hanzi" lang="zh"></p>
+          <div>
+            <p id="character-dialog-rank" class="word-meta"></p>
+            <button id="character-dialog-listen" class="icon-button" type="button">Listen 🔊</button>
+          </div>
+        </div>
+        <div id="character-dialog-entries"></div>
+        <p id="character-dialog-message" class="message" role="status" aria-live="polite"></p>
+        <div id="character-animation-board" class="character-animation-board" aria-label="Character stroke order animation"></div>
+        <div class="word-actions">
+          <button id="character-dialog-animate" class="button button-secondary" type="button">Watch stroke order</button>
+          <button id="character-dialog-practice" class="button button-secondary" type="button">Practice writing</button>
+          <button id="character-dialog-study" class="button" type="button">Add to study deck</button>
+        </div>
+        <label class="field-label" for="character-notes">Notes
+          <textarea id="character-notes" rows="3" placeholder="Add a note about this character"></textarea>
+        </label>
+        <button id="save-character-notes" class="button button-secondary" type="button">Save notes</button>
+      </div>
+    </dialog>
 
     <footer class="site-footer">
       <a href="./about.html">About and credits</a>

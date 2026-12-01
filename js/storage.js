@@ -10,6 +10,7 @@ export function createDefaultProgress() {
       showPinyin: true,
       colorblindMode: true,
       libraryViewMode: "full",
+      libraryContentMode: "words",
     },
     stats: {
       streak: 0,
