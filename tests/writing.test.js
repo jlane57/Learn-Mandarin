@@ -44,3 +44,14 @@ test("due production cards are prioritized without duplicating characters", () =
     ["好", "们"],
   );
 });
+
+test("writing attempts are scheduled by mistakes and help used", async () => {
+  const { MAX_FREE_MISTAKES, ratingForWriting } = await import("../js/writing.js");
+  assert.equal(MAX_FREE_MISTAKES, 3);
+  assert.equal(ratingForWriting(0), "good");
+  assert.equal(ratingForWriting(2, false), "good");
+  assert.equal(ratingForWriting(0, true), "hard");
+  assert.equal(ratingForWriting(3), "again");
+  assert.equal(ratingForWriting(5, true), "again");
+  assert.equal(ratingForWriting(undefined), "good");
+});
