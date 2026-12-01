@@ -1,5 +1,5 @@
 export const STORAGE_KEY = "mandarin-learning-progress";
-export const CURRENT_VERSION = 1;
+export const CURRENT_VERSION = 2;
 
 export function createDefaultProgress() {
   return {
@@ -9,6 +9,7 @@ export function createDefaultProgress() {
       newPerDay: 10,
       showPinyin: true,
       colorblindMode: true,
+      libraryViewMode: "full",
     },
     stats: {
       streak: 0,
@@ -28,11 +29,11 @@ function getStorage(storage) {
   }
 }
 
-function isProgress(value) {
+function hasProgressShape(value) {
   return value !== null
     && typeof value === "object"
     && !Array.isArray(value)
-    && value.version === CURRENT_VERSION
+    && [1, CURRENT_VERSION].includes(value.version)
     && value.cards !== null
     && typeof value.cards === "object"
     && !Array.isArray(value.cards)
@@ -44,6 +45,31 @@ function isProgress(value) {
     && !Array.isArray(value.stats);
 }
 
+function isCurrentProgress(value) {
+  return hasProgressShape(value) && value.version === CURRENT_VERSION;
+}
+
+function migrateProgress(value) {
+  if (!hasProgressShape(value)) return null;
+  const defaults = createDefaultProgress();
+  const cards = {};
+  Object.entries(value.cards).forEach(([cardId, card]) => {
+    const migratedId = value.version === 1 && !cardId.startsWith("rec:") && !cardId.startsWith("prod:")
+      ? `rec:${cardId}`
+      : cardId;
+    cards[migratedId] = { ...cards[migratedId], ...card };
+  });
+  return {
+    ...defaults,
+    ...value,
+    version: CURRENT_VERSION,
+    cards,
+    settings: { ...defaults.settings, ...value.settings },
+    stats: { ...defaults.stats, ...value.stats },
+    lastBackup: value.lastBackup ?? null,
+  };
+}
+
 export function loadProgress(storage) {
   const target = getStorage(storage);
   if (!target) return null;
@@ -52,8 +78,11 @@ export function loadProgress(storage) {
     const saved = target.getItem(STORAGE_KEY);
     if (saved === null) return createDefaultProgress();
 
-    const progress = JSON.parse(saved);
-    return isProgress(progress) ? progress : null;
+    const savedProgress = JSON.parse(saved);
+    const progress = migrateProgress(savedProgress);
+    if (!progress) return null;
+    if (savedProgress.version !== CURRENT_VERSION) saveProgress(progress, target);
+    return progress;
   } catch {
     return null;
   }
@@ -61,7 +90,7 @@ export function loadProgress(storage) {
 
 export function saveProgress(progress, storage) {
   const target = getStorage(storage);
-  if (!target || !isProgress(progress)) return false;
+  if (!target || !isCurrentProgress(progress)) return false;
 
   try {
     target.setItem(STORAGE_KEY, JSON.stringify(progress));
@@ -72,7 +101,7 @@ export function saveProgress(progress, storage) {
 }
 
 export function exportProgress(progress) {
-  if (!isProgress(progress)) return null;
+  if (!isCurrentProgress(progress)) return null;
   try {
     return JSON.stringify(progress, null, 2);
   } catch {
@@ -84,8 +113,8 @@ export function importProgress(json, storage) {
   if (typeof json !== "string") return false;
 
   try {
-    const progress = JSON.parse(json);
-    return isProgress(progress) && saveProgress(progress, storage);
+    const progress = migrateProgress(JSON.parse(json));
+    return progress !== null && saveProgress(progress, storage);
   } catch {
     return false;
   }

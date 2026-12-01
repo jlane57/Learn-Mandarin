@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7f4">
+    <meta name="theme-color" content="#f3f6f2">
     <meta name="description" content="Free Mandarin vocabulary study, HSK word lists, flashcards, and quizzes.">
     <title>Learn Mandarin</title>
+    <link rel="manifest" href="./manifest.json">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="./css/style.css">
     <script type="module" src="./js/app.js"></script>
@@ -25,6 +26,7 @@
             <div class="progress-tile"><strong id="reviews-today">0</strong><span>reviews today</span></div>
             <div class="progress-tile"><strong id="streak-count">0</strong><span>day streak</span></div>
             <div class="progress-tile"><strong id="words-due">0</strong><span>cards ready</span></div>
+            <div class="progress-tile"><strong id="reviews-forecast">0</strong><span>reviews next 7 days</span></div>
           </div>
           <section class="study-session" aria-labelledby="study-card-title">
             <p id="study-position" class="eyebrow"></p>
@@ -59,7 +61,21 @@
             <li><span class="status-swatch status-mature" aria-hidden="true">●</span> Mature</li>
             <li><span class="status-swatch status-mastered" aria-hidden="true">★</span> Mastered</li>
           </ul>
+          <h2 class="tone-legend-title">Tone colors</h2>
+          <ul class="tone-legend" aria-label="Pinyin tone color legend">
+            <li><span class="tone-key tone-1">1</span> First tone</li>
+            <li><span class="tone-key tone-2">2</span> Second tone</li>
+            <li><span class="tone-key tone-3">3</span> Third tone</li>
+            <li><span class="tone-key tone-4">4</span> Fourth tone</li>
+            <li><span class="tone-key tone-5">·</span> Neutral tone</li>
+          </ul>
         </div>
+        <section id="leech-section" class="status-section" aria-labelledby="leech-title" hidden>
+          <h2 id="leech-title">Cards to revisit</h2>
+          <p>These cards have been missed eight or more times. Add a mnemonic to make them easier to remember.</p>
+          <p id="leech-message" class="message" role="status" aria-live="polite"></p>
+          <ul id="leech-list" class="word-list"></ul>
+        </section>
       </section>
 
       <section id="library" class="page" aria-labelledby="library-title" hidden>
@@ -89,11 +105,31 @@
                   <option value="learned">Young or mature</option>
                 </select>
               </label>
+              <label class="field-label" for="library-view-mode">View
+                <select id="library-view-mode">
+                  <option value="full">Full details</option>
+                  <option value="compact">Compact grid</option>
+                </select>
+              </label>
             </div>
           </div>
           <p id="library-count" class="result-count" aria-live="polite"></p>
+          <p id="library-message" class="message" role="status" aria-live="polite"></p>
           <ul id="vocabulary-results" class="word-list"></ul>
           <button id="show-more-words" class="button button-secondary" type="button" hidden>Show more words</button>
+        </div>
+      </section>
+
+      <section id="search" class="page" aria-labelledby="search-title" hidden>
+        <p class="eyebrow">Find a word in Chinese</p>
+        <h1 id="search-title">Search</h1>
+        <div id="search-content" hidden>
+          <label class="field-label search-field" for="dictionary-search">Search Chinese, pinyin, or English
+            <input id="dictionary-search" type="search" autocomplete="off" placeholder="e.g. 你好, ni hao, hello">
+          </label>
+          <p id="search-count" class="result-count" aria-live="polite">Type to look up a word.</p>
+          <p id="search-message" class="message" role="status" aria-live="polite"></p>
+          <ul id="search-results" class="word-list"></ul>
         </div>
       </section>
 
@@ -101,21 +137,50 @@
         <p class="eyebrow">Build your skills</p>
         <h1 id="practice-title">Practice</h1>
         <div id="practice-content" hidden>
+          <label class="field-label practice-mode-field" for="practice-mode">Practice type
+            <select id="practice-mode">
+              <option value="quiz">Vocabulary quiz</option>
+              <option value="writing">Writing practice</option>
+            </select>
+          </label>
           <div class="settings-group">
-            <label class="field-label" for="practice-standard">Vocabulary list
-              <select id="practice-standard">
-                <option value="hsk30">HSK 3.0 (2025)</option>
-                <option value="hsk20">HSK 2.0 (classic)</option>
-                <option value="all">Both lists</option>
-              </select>
-            </label>
-            <label class="field-label" for="practice-level">Level
-              <select id="practice-level">
-                <option value="all">All levels</option>
-              </select>
-            </label>
-            <p>Ten quick multiple-choice questions alternate between Chinese and English.</p>
-            <button id="start-practice" class="button" type="button">Start a quiz</button>
+            <div class="filter-row practice-filters">
+              <label class="field-label" for="practice-standard">Vocabulary list
+                <select id="practice-standard">
+                  <option value="hsk30">HSK 3.0 (2025)</option>
+                  <option value="hsk20">HSK 2.0 (classic)</option>
+                  <option value="all">Both lists</option>
+                </select>
+              </label>
+              <label class="field-label" for="practice-level">Level
+                <select id="practice-level">
+                  <option value="all">All levels</option>
+                </select>
+              </label>
+            </div>
+            <div id="quiz-settings">
+              <p>Ten quick multiple-choice questions alternate between Chinese and English.</p>
+              <button id="start-practice" class="button" type="button">Start a quiz</button>
+            </div>
+            <div id="writing-settings" hidden>
+              <p>Practice the correct stroke order for characters drawn from your selected vocabulary list.</p>
+              <div class="filter-row">
+                <label class="field-label" for="writing-mode">Writing mode
+                  <select id="writing-mode">
+                    <option value="quiz">Stroke-order quiz</option>
+                    <option value="animation">Watch animation</option>
+                  </select>
+                </label>
+                <label class="field-label" for="writing-count">Characters per session
+                  <select id="writing-count">
+                    <option value="5">5 characters</option>
+                    <option value="10" selected>10 characters</option>
+                    <option value="20">20 characters</option>
+                  </select>
+                </label>
+              </div>
+              <button id="start-writing" class="button" type="button">Start writing</button>
+            </div>
           </div>
           <section id="quiz-area" class="quiz-area" aria-labelledby="quiz-heading" hidden>
             <p id="quiz-position" class="eyebrow"></p>
@@ -123,6 +188,35 @@
             <div id="quiz-options" class="quiz-options"></div>
             <p id="quiz-feedback" class="message" role="status" aria-live="polite"></p>
             <button id="quiz-next" class="button" type="button" hidden>Next question</button>
+          </section>
+          <section id="writing-area" class="writing-area" aria-labelledby="writing-heading" hidden>
+            <p id="writing-position" class="eyebrow"></p>
+            <h2 id="writing-heading" class="writing-heading">Write this character</h2>
+            <p id="writing-instructions" class="message">Follow the stroke order: tap and draw each stroke from start to finish.</p>
+            <div id="writing-board" class="writing-board" aria-label="Interactive Chinese character stroke practice"></div>
+            <p id="writing-feedback" class="message" role="status" aria-live="polite"></p>
+            <div class="writing-actions">
+              <button id="writing-hint" class="button button-secondary" type="button">Show model</button>
+              <button id="writing-replay" class="button button-secondary" type="button">Replay strokes</button>
+              <button id="writing-next" class="button" type="button" disabled>Next character</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="reader" class="page" aria-labelledby="reader-title" hidden>
+        <p class="eyebrow">Read with your vocabulary</p>
+        <h1 id="reader-title">Reader</h1>
+        <div id="reader-content" hidden>
+          <label class="field-label reader-label" for="reader-input">Paste Chinese text
+            <textarea id="reader-input" rows="5" placeholder="Paste text from a source you want to read."></textarea>
+          </label>
+          <p id="reader-message" class="message" role="status" aria-live="polite"></p>
+          <div id="reader-segments" class="reader-segments" aria-label="Segmented Chinese text"></div>
+          <section aria-labelledby="reader-lookup-title">
+            <h2 id="reader-lookup-title">Word lookup</h2>
+            <p id="reader-lookup-message" class="message" aria-live="polite">Select a word above to see matching vocabulary.</p>
+            <ul id="reader-results" class="word-list"></ul>
           </section>
         </div>
       </section>
@@ -161,6 +255,7 @@
         <div class="settings-group">
           <h2>Progress backup</h2>
           <p>Export a copy of your progress or restore a previous backup.</p>
+          <p id="backup-reminder" class="message" role="status" aria-live="polite"></p>
           <button id="export-progress" class="button" type="button">Export progress</button>
           <label class="file-picker">
             <span>Import progress backup</span>
@@ -172,6 +267,7 @@
     </main>
 
     <footer class="site-footer">
+      <a href="./about.html">About and credits</a>
       <a href="./data/NOTICE.md">Vocabulary attribution and licenses</a>
       <a href="https://github.com/marpalo/hsk-vocabulary-dataset" target="_blank" rel="noreferrer">Dataset source</a>
       <a href="https://www.chinesetest.cn/HSK" target="_blank" rel="noreferrer">Official HSK information</a>
@@ -186,8 +282,14 @@
       <button class="nav-button" type="button" data-page="library">
         <span aria-hidden="true">书</span><span>Library</span>
       </button>
+      <button class="nav-button" type="button" data-page="search">
+        <span aria-hidden="true">搜</span><span>Search</span>
+      </button>
       <button class="nav-button" type="button" data-page="practice">
         <span aria-hidden="true">练</span><span>Practice</span>
+      </button>
+      <button class="nav-button" type="button" data-page="reader">
+        <span aria-hidden="true">读</span><span>Reader</span>
       </button>
       <button class="nav-button" type="button" data-page="settings">
         <span aria-hidden="true">⚙</span><span>Settings</span>
