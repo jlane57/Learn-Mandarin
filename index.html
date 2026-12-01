@@ -4,24 +4,51 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f7f4">
-    <title>Mandarin Learning</title>
+    <meta name="description" content="Free Mandarin vocabulary study, HSK word lists, flashcards, and quizzes.">
+    <title>Learn Mandarin</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="./css/style.css">
     <script type="module" src="./js/app.js"></script>
   </head>
   <body class="colorblind-mode">
     <header class="site-header">
-      <a class="wordmark" href="./" aria-label="Mandarin Learning home">Mandarin Learning</a>
+      <a class="wordmark" href="./" aria-label="Learn Mandarin home">Learn Mandarin</a>
     </header>
 
     <main>
       <section id="study" class="page" aria-labelledby="study-title">
         <p class="eyebrow">Your learning space</p>
         <h1 id="study-title">Study</h1>
-        <p class="empty-state">
-          No vocabulary dataset is available yet. Add a verified dataset to
-          <code>data/vocab.json</code> to begin studying.
-        </p>
+        <p id="dataset-message" class="message" role="status" aria-live="polite">Loading vocabulary…</p>
+        <div id="study-content" hidden>
+          <div class="progress-overview" aria-label="Today's progress">
+            <div class="progress-tile"><strong id="reviews-today">0</strong><span>reviews today</span></div>
+            <div class="progress-tile"><strong id="streak-count">0</strong><span>day streak</span></div>
+            <div class="progress-tile"><strong id="words-due">0</strong><span>cards ready</span></div>
+          </div>
+          <section class="study-session" aria-labelledby="study-card-title">
+            <p id="study-position" class="eyebrow"></p>
+            <p id="study-level" class="study-level"></p>
+            <div id="study-card" class="flashcard" hidden>
+              <h2 id="study-card-title" class="hanzi" lang="zh"></h2>
+              <button id="listen-study-word" class="icon-button" type="button" aria-label="Listen to pronunciation">Listen 🔊</button>
+              <button id="reveal-answer" class="button" type="button">Show answer</button>
+              <div id="study-answer" class="study-answer" hidden>
+                <p id="study-pinyin" class="pinyin" lang="zh-Latn"></p>
+                <ul id="study-meanings" class="meaning-list"></ul>
+                <div class="rating-buttons" aria-label="How well did you remember?">
+                  <button class="rating-button rating-again" type="button" data-rating="again">Again <small>10m</small></button>
+                  <button class="rating-button" type="button" data-rating="hard">Hard <small>1d</small></button>
+                  <button class="rating-button" type="button" data-rating="good">Good <small>3d</small></button>
+                  <button class="rating-button" type="button" data-rating="easy">Easy <small>7d</small></button>
+                </div>
+              </div>
+            </div>
+            <div id="study-empty" class="empty-state" hidden></div>
+            <button id="restart-study" class="button button-secondary" type="button" hidden>Check for more cards</button>
+          </section>
+          <p id="study-message" class="message" role="status" aria-live="polite"></p>
+        </div>
         <div class="status-section">
           <h2>Card status</h2>
           <ul class="status-legend" aria-label="Card status legend">
@@ -38,18 +65,90 @@
       <section id="library" class="page" aria-labelledby="library-title" hidden>
         <p class="eyebrow">Explore your words</p>
         <h1 id="library-title">Library</h1>
-        <p class="empty-state">A library will appear when verified vocabulary data is available.</p>
+        <div id="library-content" hidden>
+          <div class="library-tools">
+            <label class="field-label" for="vocabulary-search">Search Chinese, pinyin, or meaning
+              <input id="vocabulary-search" type="search" autocomplete="off" placeholder="e.g. 你好, ni hao, hello">
+            </label>
+            <div class="filter-row">
+              <label class="field-label" for="standard-filter">Vocabulary list
+                <select id="standard-filter">
+                  <option value="hsk30">HSK 3.0 (2025)</option>
+                  <option value="hsk20">HSK 2.0 (classic)</option>
+                  <option value="all">Both lists</option>
+                </select>
+              </label>
+              <label class="field-label" for="level-filter">Level
+                <select id="level-filter"><option value="all">All levels</option></select>
+              </label>
+              <label class="field-label" for="progress-filter">Progress
+                <select id="progress-filter">
+                  <option value="all">All words</option>
+                  <option value="new">Not started</option>
+                  <option value="learning">Learning</option>
+                  <option value="learned">Young or mature</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p id="library-count" class="result-count" aria-live="polite"></p>
+          <ul id="vocabulary-results" class="word-list"></ul>
+          <button id="show-more-words" class="button button-secondary" type="button" hidden>Show more words</button>
+        </div>
       </section>
 
       <section id="practice" class="page" aria-labelledby="practice-title" hidden>
         <p class="eyebrow">Build your skills</p>
         <h1 id="practice-title">Practice</h1>
-        <p class="empty-state">Practice activities will be available in a later phase.</p>
+        <div id="practice-content" hidden>
+          <div class="settings-group">
+            <label class="field-label" for="practice-standard">Vocabulary list
+              <select id="practice-standard">
+                <option value="hsk30">HSK 3.0 (2025)</option>
+                <option value="hsk20">HSK 2.0 (classic)</option>
+                <option value="all">Both lists</option>
+              </select>
+            </label>
+            <label class="field-label" for="practice-level">Level
+              <select id="practice-level">
+                <option value="all">All levels</option>
+              </select>
+            </label>
+            <p>Ten quick multiple-choice questions alternate between Chinese and English.</p>
+            <button id="start-practice" class="button" type="button">Start a quiz</button>
+          </div>
+          <section id="quiz-area" class="quiz-area" aria-labelledby="quiz-heading" hidden>
+            <p id="quiz-position" class="eyebrow"></p>
+            <h2 id="quiz-heading" class="quiz-prompt"></h2>
+            <div id="quiz-options" class="quiz-options"></div>
+            <p id="quiz-feedback" class="message" role="status" aria-live="polite"></p>
+            <button id="quiz-next" class="button" type="button" hidden>Next question</button>
+          </section>
+        </div>
       </section>
 
       <section id="settings" class="page" aria-labelledby="settings-title" hidden>
         <p class="eyebrow">Your preferences</p>
         <h1 id="settings-title">Settings</h1>
+        <div class="settings-group">
+          <h2>Study preferences</h2>
+          <label class="setting-row" for="show-pinyin">
+            <span>
+              <strong>Show pinyin during review</strong>
+              <small>When off, pinyin stays hidden until you reveal the answer.</small>
+            </span>
+            <input id="show-pinyin" type="checkbox" checked>
+          </label>
+          <label class="field-label" for="new-per-day">New words per day
+            <select id="new-per-day">
+              <option value="5">5 words</option>
+              <option value="10">10 words</option>
+              <option value="15">15 words</option>
+              <option value="20">20 words</option>
+              <option value="30">30 words</option>
+            </select>
+          </label>
+        </div>
         <div class="settings-group">
           <label class="setting-row" for="colorblind-mode">
             <span>
@@ -71,6 +170,14 @@
         </div>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <a href="./data/NOTICE.md">Vocabulary attribution and licenses</a>
+      <a href="https://github.com/marpalo/hsk-vocabulary-dataset" target="_blank" rel="noreferrer">Dataset source</a>
+      <a href="https://www.chinesetest.cn/HSK" target="_blank" rel="noreferrer">Official HSK information</a>
+      <a href="https://cc-cedict.org" target="_blank" rel="noreferrer">CC-CEDICT dictionary</a>
+      <span>Free, browser-based Mandarin practice</span>
+    </footer>
 
     <nav class="bottom-nav" aria-label="Main navigation">
       <button class="nav-button" type="button" data-page="study" aria-current="page">

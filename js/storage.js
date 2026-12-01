@@ -13,6 +13,7 @@ export function createDefaultProgress() {
     stats: {
       streak: 0,
       lastStudyDay: null,
+      reviewsToday: 0,
     },
     lastBackup: null,
   };
