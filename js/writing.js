@@ -47,3 +47,13 @@ export function selectWritingCharacters(
   );
   return [...due, ...unseen, ...otherReviews].slice(0, limit);
 }
+
+// Mistakes allowed before Hanzi Writer shows its own hint, and before a
+// character counts as failed.
+export const MAX_FREE_MISTAKES = 3;
+
+// How a finished writing attempt is scheduled: failed, finished with help, or clean.
+export function ratingForWriting(mistakes, usedHelp = false) {
+  if (Number(mistakes) >= MAX_FREE_MISTAKES) return "again";
+  return usedHelp ? "hard" : "good";
+}

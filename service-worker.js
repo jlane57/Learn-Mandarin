@@ -1,4 +1,13 @@
-const CACHE_NAME = "learn-mandarin-v10";
+const CACHE_NAME = "learn-mandarin-v11";
+// Hanzi Writer and its stroke data come from CDNs. They are saved here the
+// first time writing practice is used so it keeps working offline. The name
+// does not start with "learn-mandarin-", so app updates do not delete it.
+const WRITING_CACHE = "writing-assets-v1";
+const WRITING_HOSTS = ["cdn.jsdelivr.net", "unpkg.com", "raw.githubusercontent.com"];
+
+function isWritingAsset(url) {
+  return WRITING_HOSTS.includes(url.hostname) && url.pathname.includes("hanzi-writer");
+}
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -44,7 +53,20 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (isWritingAsset(url)) {
+    event.respondWith(
+      caches.open(WRITING_CACHE).then((cache) => cache.match(request).then((cached) => cached
+        || fetch(request).then((response) => {
+          // Script tags fetch without CORS, which gives an "opaque" response; that is fine to keep.
+          if (response.ok || response.type === "opaque") cache.put(request, response.clone());
+          return response;
+        }))),
+    );
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok) {

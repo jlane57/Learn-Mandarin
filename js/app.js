@@ -8,7 +8,7 @@ import { createQuiz, createTonePairQuiz, createToneQuiz } from "./practice.js";
 import { getStudyQueue, localStudyDay, recordReview } from "./study.js";
 import { getCardStatus } from "./status.js";
 import { filterVocabulary } from "./vocabulary.js";
-import { selectWritingCharacters } from "./writing.js";
+import { MAX_FREE_MISTAKES, ratingForWriting, selectWritingCharacters } from "./writing.js";
 import { segmentChineseText } from "./reader.js";
 import { getPinyinTones, toneForPinyinSyllable } from "./tones.js";
 import {
@@ -222,6 +222,7 @@ const writingFeedback = document.querySelector("#writing-feedback");
 const writingHint = document.querySelector("#writing-hint");
 const writingReplay = document.querySelector("#writing-replay");
 const writingNext = document.querySelector("#writing-next");
+const writingSkip = document.querySelector("#writing-skip");
 const writingCount = document.querySelector("#writing-count");
 const writingMode = document.querySelector("#writing-mode");
 const searchResults = document.querySelector("#search-results");
@@ -279,6 +280,8 @@ let writingWriter = null;
 let writingComplete = false;
 let writingHintVisible = false;
 let writingMistakes = 0;
+let writingHelped = false; // peeked at the model or replayed the strokes
+let writingToken = 0; // changes per character so late callbacks from an old one are ignored
 let hanziWriterPromise = null;
 let characterLimit = 200;
 let characterStartRank = 1;
@@ -936,27 +939,99 @@ function loadCharacterStrokeData(character, onLoad, onError) {
   void trySource(0);
 }
 
+function resetWritingBoard() {
+  // Stop any quiz still listening on the old board, and invalidate its callbacks.
+  try { writingWriter?.cancelQuiz?.(); } catch { /* the old board is being thrown away anyway */ }
+  writingWriter = null;
+  writingToken += 1;
+  writingBoard.replaceChildren();
+  return writingToken;
+}
+
+function finishWritingSession() {
+  resetWritingBoard();
+  writingPosition.textContent = "Session complete";
+  writingFeedback.textContent = "Nice work! Start another session to practice more characters.";
+  writingHint.disabled = true;
+  writingReplay.disabled = true;
+  writingSkip.disabled = true;
+  writingNext.disabled = true;
+}
+
+function saveWritingResult(character) {
+  writingComplete = true;
+  writingNext.disabled = false;
+  if (!progress) {
+    writingFeedback.textContent =
+      "Character complete, but progress cannot be saved because browser storage is unavailable or unreadable.";
+    return;
+  }
+
+  const updated = copyProgress(progress);
+  const rating = ratingForWriting(writingMistakes, writingHelped);
+  try {
+    recordReview(updated, `prod:${character}`, rating);
+  } catch (error) {
+    writingFeedback.textContent = `Character complete, but progress could not be scheduled: ${error.message}`;
+    return;
+  }
+  if (!saveProgress(updated)) {
+    writingFeedback.textContent =
+      "Character complete, but progress could not be saved. Check browser storage availability.";
+    return;
+  }
+  progress = updated;
+  refreshOverview();
+  renderLibrary();
+  renderCharacterLibrary();
+  renderSearch();
+  writingFeedback.textContent = rating === "again"
+    ? "Practice saved. This character is scheduled to review again soon."
+    : rating === "hard"
+      ? "Character complete. You used the model, so it will come back sooner."
+      : "Character complete! Your stroke order was correct, and practice was saved.";
+}
+
+function startWritingQuiz(character, token) {
+  writingWriter.quiz({
+    showHintAfterMisses: MAX_FREE_MISTAKES,
+    onMistake: () => {
+      if (token !== writingToken) return;
+      writingMistakes += 1;
+      writingFeedback.textContent = writingMistakes >= MAX_FREE_MISTAKES
+        ? "Three tries—watch the highlighted hint, then try the stroke again."
+        : "Not quite. Check the stroke direction and try again.";
+    },
+    onCorrectStroke: () => {
+      if (token !== writingToken) return;
+      writingFeedback.textContent = "Good stroke! Keep going.";
+    },
+    onComplete: () => {
+      if (token !== writingToken) return;
+      saveWritingResult(character);
+    },
+  });
+}
+
 function renderWritingCharacter() {
+  const token = resetWritingBoard();
   const character = writingCharacters[writingIndex];
   if (!character) {
-    writingPosition.textContent = "Session complete";
-    writingFeedback.textContent = "Nice work! Start another session to practice more characters.";
-    writingBoard.replaceChildren();
-    writingWriter = null;
-    writingNext.disabled = true;
+    finishWritingSession();
     return;
   }
 
   writingPosition.textContent = `Character ${writingIndex + 1} of ${writingCharacters.length}`;
   writingComplete = false;
   writingMistakes = 0;
+  writingHelped = false;
   writingFeedback.textContent = "Trace each stroke in the correct order.";
   writingNext.disabled = true;
+  writingSkip.disabled = false;
   writingHint.disabled = false;
   writingReplay.disabled = false;
   writingHintVisible = false;
   writingHint.textContent = "Show model";
-  writingBoard.replaceChildren();
 
   writingWriter = window.HanziWriter.create(writingBoard, character, {
     width: 280,
@@ -973,11 +1048,13 @@ function renderWritingCharacter() {
     drawingColor: "#274f3b",
     charDataLoader: loadCharacterStrokeData,
     onLoadCharDataError: () => {
+      if (token !== writingToken) return;
       writingFeedback.textContent =
-        `Stroke data for ${character} could not be loaded. Check your connection and try again.`;
+        `Stroke data for ${character} could not be loaded. Check your connection, or skip this character.`;
       writingHint.disabled = true;
       writingReplay.disabled = true;
       writingNext.disabled = true;
+      writingSkip.disabled = false;
     },
   });
   if (writingMode.value === "animation") {
@@ -985,6 +1062,7 @@ function renderWritingCharacter() {
     writingReplay.disabled = false;
     writingWriter.animateCharacter({
       onComplete: () => {
+        if (token !== writingToken) return;
         writingComplete = true;
         writingFeedback.textContent = "Animation complete. Continue when you're ready.";
         writingNext.disabled = false;
@@ -993,47 +1071,29 @@ function renderWritingCharacter() {
     return;
   }
 
-  writingWriter.quiz({
-    showHintAfterMisses: 3,
-    onMistake: () => {
-      writingMistakes += 1;
-      writingFeedback.textContent = writingMistakes >= 3
-        ? "Three tries—watch the highlighted hint, then try the stroke again."
-        : "Not quite. Check the stroke direction and try again.";
-    },
-    onCorrectStroke: () => {
-      writingFeedback.textContent = "Good stroke! Keep going.";
-    },
-    onComplete: () => {
-      writingComplete = true;
-      writingNext.disabled = false;
-      if (!progress) {
-        writingFeedback.textContent =
-          "Character complete, but progress cannot be saved because browser storage is unavailable or unreadable.";
-        return;
-      }
+  startWritingQuiz(character, token);
+}
 
-      const updated = copyProgress(progress);
-      const rating = writingMistakes >= 3 ? "again" : "good";
-      try {
-        recordReview(updated, `prod:${character}`, rating);
-      } catch (error) {
-        writingFeedback.textContent = `Character complete, but progress could not be scheduled: ${error.message}`;
-        return;
-      }
-      if (!saveProgress(updated)) {
-        writingFeedback.textContent =
-          "Character complete, but progress could not be saved. Check browser storage availability.";
-        return;
-      }
-      progress = updated;
-      refreshOverview();
-      renderLibrary();
-      renderCharacterLibrary();
-      renderSearch();
-      writingFeedback.textContent = writingMistakes >= 3
-        ? "Practice saved. This character is scheduled to review again soon."
-        : "Character complete! Your stroke order was correct, and practice was saved.";
+function replayWriting() {
+  if (!writingWriter) return;
+  const token = writingToken;
+  const character = writingCharacters[writingIndex];
+  if (writingMode.value === "animation" || writingComplete) {
+    writingWriter.animateCharacter();
+    return;
+  }
+
+  // Animating cancels a running quiz, so the quiz has to be started again
+  // afterwards. Otherwise the character could never be finished.
+  writingHelped = true;
+  writingHintVisible = false;
+  writingHint.textContent = "Show model";
+  writingFeedback.textContent = "Watch the strokes…";
+  writingWriter.animateCharacter({
+    onComplete: () => {
+      if (token !== writingToken || writingComplete) return;
+      writingFeedback.textContent = "Your turn. Trace each stroke in the correct order.";
+      startWritingQuiz(character, token);
     },
   });
 }
@@ -1052,9 +1112,10 @@ async function startWriting(onlyCharacters = null) {
   writingComplete = false;
   quizArea.hidden = true;
   writingArea.hidden = false;
-  writingBoard.replaceChildren();
+  resetWritingBoard();
   writingHint.disabled = true;
   writingReplay.disabled = true;
+  writingSkip.disabled = true;
   writingNext.disabled = true;
   if (!writingCharacters.length) {
     writingPosition.textContent = "";
@@ -1392,11 +1453,21 @@ quizNext.addEventListener("click", () => {
 writingHint.addEventListener("click", () => {
   if (!writingWriter) return;
   writingHintVisible = !writingHintVisible;
-  if (writingHintVisible) writingWriter.showCharacter();
-  else writingWriter.hideCharacter();
+  if (writingHintVisible) {
+    writingHelped = true;
+    writingWriter.showCharacter();
+  } else {
+    writingWriter.hideCharacter();
+  }
   writingHint.textContent = writingHintVisible ? "Hide model" : "Show model";
 });
-writingReplay.addEventListener("click", () => writingWriter?.animateCharacter());
+writingReplay.addEventListener("click", replayWriting);
+writingSkip.addEventListener("click", () => {
+  if (!writingCharacters[writingIndex]) return;
+  writingIndex += 1;
+  writingComplete = false;
+  renderWritingCharacter();
+});
 writingNext.addEventListener("click", () => {
   if (!writingComplete) return;
   writingIndex += 1;
