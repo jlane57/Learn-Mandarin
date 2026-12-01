@@ -12,13 +12,8 @@
     <script type="module" src="./js/app.js"></script>
   </head>
   <body class="colorblind-mode">
-    <header class="site-header">
-      <a class="wordmark" href="./" aria-label="Learn Mandarin home">Learn Mandarin</a>
-    </header>
-
     <main>
       <section id="study" class="page" aria-labelledby="study-title">
-        <p class="eyebrow">Your learning space</p>
         <h1 id="study-title">Study</h1>
         <p id="dataset-message" class="message" role="status" aria-live="polite">Loading vocabulary…</p>
         <div id="study-content" hidden>
@@ -51,25 +46,28 @@
           </section>
           <p id="study-message" class="message" role="status" aria-live="polite"></p>
         </div>
-        <div class="status-section">
-          <h2>Card status</h2>
-          <ul class="status-legend" aria-label="Card status legend">
-            <li><span class="status-swatch status-unseen" aria-hidden="true">○</span> Unseen</li>
-            <li><span class="status-swatch status-lapsed" aria-hidden="true">×</span> Lapsed</li>
-            <li><span class="status-swatch status-learning" aria-hidden="true">◷</span> Learning</li>
-            <li><span class="status-swatch status-young" aria-hidden="true">◵</span> Young</li>
-            <li><span class="status-swatch status-mature" aria-hidden="true">●</span> Mature</li>
-            <li><span class="status-swatch status-mastered" aria-hidden="true">★</span> Mastered</li>
-          </ul>
-          <h2 class="tone-legend-title">Tone colors</h2>
-          <ul class="tone-legend" aria-label="Pinyin tone color legend">
-            <li><span class="tone-key tone-1">1</span> First tone</li>
-            <li><span class="tone-key tone-2">2</span> Second tone</li>
-            <li><span class="tone-key tone-3">3</span> Third tone</li>
-            <li><span class="tone-key tone-4">4</span> Fourth tone</li>
-            <li><span class="tone-key tone-5">·</span> Neutral tone</li>
-          </ul>
-        </div>
+        <details class="status-key">
+          <summary>Card status and tone colors</summary>
+          <div class="status-key-content">
+            <h2>Card status</h2>
+            <ul class="status-legend" aria-label="Card status legend">
+              <li><span class="status-swatch status-unseen" aria-hidden="true">○</span> Unseen</li>
+              <li><span class="status-swatch status-lapsed" aria-hidden="true">×</span> Lapsed</li>
+              <li><span class="status-swatch status-learning" aria-hidden="true">◷</span> Learning</li>
+              <li><span class="status-swatch status-young" aria-hidden="true">◵</span> Young</li>
+              <li><span class="status-swatch status-mature" aria-hidden="true">●</span> Mature</li>
+              <li><span class="status-swatch status-mastered" aria-hidden="true">★</span> Mastered</li>
+            </ul>
+            <h2 class="tone-legend-title">Tone colors</h2>
+            <ul class="tone-legend" aria-label="Pinyin tone color legend">
+              <li><span class="tone-key tone-1">1</span> First tone</li>
+              <li><span class="tone-key tone-2">2</span> Second tone</li>
+              <li><span class="tone-key tone-3">3</span> Third tone</li>
+              <li><span class="tone-key tone-4">4</span> Fourth tone</li>
+              <li><span class="tone-key tone-5">·</span> Neutral tone</li>
+            </ul>
+          </div>
+        </details>
         <section id="leech-section" class="status-section" aria-labelledby="leech-title" hidden>
           <h2 id="leech-title">Cards to revisit</h2>
           <p>These cards have been missed eight or more times. Add a mnemonic to make them easier to remember.</p>
@@ -79,7 +77,6 @@
       </section>
 
       <section id="library" class="page" aria-labelledby="library-title" hidden>
-        <p class="eyebrow">Explore your words</p>
         <h1 id="library-title">Library</h1>
         <div id="library-content" hidden>
           <div class="library-tools">
@@ -159,7 +156,6 @@
       </section>
 
       <section id="search" class="page" aria-labelledby="search-title" hidden>
-        <p class="eyebrow">Find a word in Chinese</p>
         <h1 id="search-title">Search</h1>
         <div id="search-content" hidden>
           <label class="field-label search-field" for="dictionary-search">Search Chinese, pinyin, or English
@@ -203,7 +199,6 @@
       </section>
 
       <section id="practice" class="page" aria-labelledby="practice-title" hidden>
-        <p class="eyebrow">Build your skills</p>
         <h1 id="practice-title">Practice</h1>
         <div id="practice-content" hidden>
           <label class="field-label practice-mode-field" for="practice-mode">Practice type
@@ -277,7 +272,6 @@
       </section>
 
       <section id="reader" class="page" aria-labelledby="reader-title" hidden>
-        <p class="eyebrow">Read with your vocabulary</p>
         <h1 id="reader-title">Reader</h1>
         <div id="reader-content" hidden>
           <label class="field-label reader-label" for="reader-input">Paste Chinese text
@@ -294,7 +288,6 @@
       </section>
 
       <section id="settings" class="page" aria-labelledby="settings-title" hidden>
-        <p class="eyebrow">Your preferences</p>
         <h1 id="settings-title">Settings</h1>
         <div class="settings-group">
           <h2>Study preferences</h2>
