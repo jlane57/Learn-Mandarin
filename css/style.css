@@ -59,6 +59,19 @@ button:disabled {
   opacity: 0.62;
 }
 
+.site-header {
+  padding: 0.5rem max(0.75rem, calc((100vw - 84rem) / 2));
+  border-bottom: 1px solid var(--border);
+  background: rgb(255 255 255 / 92%);
+}
+
+.wordmark {
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 main {
   width: min(100% - 1.5rem, 84rem);
   margin: 0 auto;
@@ -66,10 +79,22 @@ main {
 }
 
 .page h1 {
-  margin: 0 0 0.75rem;
+  margin: 0;
   font-size: clamp(1.8rem, 8vw, 2.5rem);
   line-height: 1.2;
   letter-spacing: -0.035em;
+}
+
+.page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.page-heading .eyebrow {
+  margin: 0;
 }
 
 .eyebrow {
@@ -100,7 +125,7 @@ code {
 
 .status-section,
 .settings-group {
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
 }
 
 h2 {
@@ -109,9 +134,9 @@ h2 {
 }
 
 .status-legend {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.8rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -120,14 +145,14 @@ h2 {
 .status-legend li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
+  gap: 0.35rem;
+  min-height: 30px;
 }
 
 .status-swatch {
   display: inline-grid;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.4rem;
+  height: 1.4rem;
   place-items: center;
   border: 2px solid currentColor;
   border-radius: 0.45rem;
@@ -147,28 +172,8 @@ h2 {
 .tone-5 { color: var(--tone-5); }
 
 .tone-legend-title {
-  margin: 1.5rem 0 0.5rem;
-}
-
-.status-key {
-  margin-top: 0.75rem;
-  border-top: 1px solid var(--border);
-  color: #34443a;
-}
-
-.status-key summary {
-  min-height: 44px;
-  padding: 0.7rem 0;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.status-key-content {
-  padding-bottom: 0.75rem;
-}
-
-.status-key-content h2 {
-  margin-top: 0.5rem;
+  margin: 0.45rem 0 0.15rem;
+  font-size: 0.9rem;
 }
 
 .tone-legend {
@@ -182,9 +187,9 @@ h2 {
 
 .tone-legend li {
   display: flex;
-  min-height: 44px;
+  min-height: 30px;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.3rem;
 }
 
 .tone-key {
