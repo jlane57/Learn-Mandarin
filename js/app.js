@@ -27,6 +27,8 @@ const navigationButtons = [...document.querySelectorAll("[data-page]")];
 const colorblindToggle = document.querySelector("#colorblind-mode");
 const backupMessage = document.querySelector("#backup-message");
 const backupReminder = document.querySelector("#backup-reminder");
+const clearAppCacheButton = document.querySelector("#clear-app-cache");
+const cacheMessage = document.querySelector("#cache-message");
 const libraryViewMode = document.querySelector("#library-view-mode");
 const libraryContentType = document.querySelector("#library-content-type");
 const wordLibraryControls = document.querySelector("#word-library-controls");
@@ -76,6 +78,31 @@ colorblindToggle.addEventListener("change", () => {
   progress = updated;
   document.body.classList.toggle("colorblind-mode", colorblindToggle.checked);
   backupMessage.textContent = "Setting saved.";
+});
+
+clearAppCacheButton.addEventListener("click", async () => {
+  clearAppCacheButton.disabled = true;
+  cacheMessage.textContent = "Clearing cached app files…";
+
+  try {
+    if (!("caches" in window)) throw new Error("This browser does not support clearing app caches.");
+    const cacheNames = await caches.keys();
+    const appCacheNames = cacheNames.filter((name) => name.startsWith("learn-mandarin-"));
+    await Promise.all(appCacheNames.map((name) => caches.delete(name)));
+
+    if ("serviceWorker" in navigator) {
+      const appScope = new URL("./", window.location.href).href;
+      const registration = await navigator.serviceWorker.getRegistration(appScope);
+      if (registration) await registration.unregister();
+    }
+
+    cacheMessage.textContent = "App cache cleared. Reloading…";
+    window.location.reload();
+  } catch (error) {
+    console.error("Could not clear the app cache:", error);
+    clearAppCacheButton.disabled = false;
+    cacheMessage.textContent = "Could not clear the app cache. Try a hard refresh in your browser.";
+  }
 });
 
 document.querySelector("#export-progress").addEventListener("click", () => {

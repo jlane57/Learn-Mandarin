@@ -1,4 +1,4 @@
-const CACHE_NAME = "learn-mandarin-v8";
+const CACHE_NAME = "learn-mandarin-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
