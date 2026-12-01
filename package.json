@@ -1,0 +1,8 @@
+{
+  "name": "learn-mandarin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
