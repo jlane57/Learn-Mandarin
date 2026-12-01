@@ -4,7 +4,7 @@ import {
   loadProgress,
   saveProgress,
 } from "./storage.js";
-import { createQuiz } from "./practice.js";
+import { createQuiz, createTonePairQuiz, createToneQuiz } from "./practice.js";
 import { getStudyQueue, localStudyDay, recordReview } from "./study.js";
 import { getCardStatus } from "./status.js";
 import { filterVocabulary } from "./vocabulary.js";
@@ -164,6 +164,7 @@ const quizHeading = document.querySelector("#quiz-heading");
 const quizOptions = document.querySelector("#quiz-options");
 const quizFeedback = document.querySelector("#quiz-feedback");
 const quizNext = document.querySelector("#quiz-next");
+const quizAudio = document.querySelector("#quiz-audio");
 const practiceStandard = document.querySelector("#practice-standard");
 const practiceLevel = document.querySelector("#practice-level");
 const practiceMode = document.querySelector("#practice-mode");
@@ -197,6 +198,7 @@ let quizQuestions = [];
 let quizIndex = 0;
 let quizScore = 0;
 let quizAnswered = false;
+let quizAudioWord = null;
 let writingCharacters = [];
 let writingIndex = 0;
 let writingWriter = null;
@@ -764,28 +766,43 @@ function renderQuiz() {
     quizPosition.textContent = "Quiz complete";
     quizHeading.textContent = `You scored ${quizScore} out of ${quizQuestions.length}.`;
     quizFeedback.textContent = "Choose another level or start again to keep practicing.";
+    quizAudio.hidden = true;
+    quizAudioWord = null;
     return;
   }
 
   const question = quizQuestions[quizIndex];
   quizPosition.textContent = `Question ${quizIndex + 1} of ${quizQuestions.length} · Score ${quizScore}`;
   quizHeading.textContent = question.prompt;
-  quizHeading.lang = question.direction === "english-to-chinese" ? "en" : "zh";
+  quizHeading.lang = question.type ? "en" : question.direction === "english-to-chinese" ? "en" : "zh";
+  quizAudio.hidden = !question.type;
+  quizAudioWord = question.word ?? null;
   question.choices.forEach((choice) => {
-    const option = makeElement("button", "quiz-option", choice);
+    const choiceLabel = question.type === "tone"
+      ? `Tone ${choice}`
+      : question.type === "tone-pair"
+        ? `Tone ${choice.replace("-", " + ")}`
+        : choice;
+    const option = makeElement("button", "quiz-option", choiceLabel);
     option.type = "button";
+    option.dataset.answer = choice;
     if (question.direction === "english-to-chinese") option.lang = "zh";
     option.addEventListener("click", () => {
       if (quizAnswered) return;
       quizAnswered = true;
-      const correct = choice === question.answer;
+      const correct = option.dataset.answer === question.answer;
       if (correct) quizScore += 1;
       quizOptions.querySelectorAll("button").forEach((button) => {
         button.disabled = true;
-        if (button.textContent === question.answer) button.classList.add("is-correct");
+        if (button.dataset.answer === question.answer) button.classList.add("is-correct");
         else if (button === option && !correct) button.classList.add("is-incorrect");
       });
-      quizFeedback.textContent = correct ? "Correct!" : `Not quite. The answer is ${question.answer}.`;
+      const answerLabel = question.type === "tone"
+        ? `Tone ${question.answer}`
+        : question.type === "tone-pair"
+          ? `Tone ${question.answer.replace("-", " + ")}`
+          : question.answer;
+      quizFeedback.textContent = correct ? "Correct!" : `Not quite. The answer is ${answerLabel}.`;
       quizNext.textContent = quizIndex + 1 === quizQuestions.length ? "See your score" : "Next question";
       quizNext.hidden = false;
     });
@@ -808,13 +825,20 @@ function startQuiz() {
     }
     return String(standard === "hsk20" ? word.hsk20Level : word.hsk30Level) === level;
   });
-  quizQuestions = createQuiz(candidates, 10);
+  if (practiceMode.value === "tone") {
+    quizQuestions = createToneQuiz(candidates, 10);
+  } else if (practiceMode.value === "tone-pair") {
+    quizQuestions = createTonePairQuiz(candidates, 10);
+  } else {
+    quizQuestions = createQuiz(candidates, 10);
+  }
   quizIndex = 0;
   quizScore = 0;
   quizArea.hidden = false;
   if (!quizQuestions.length) {
     quizPosition.textContent = "";
     quizHeading.textContent = "No quiz questions are available for this level.";
+    quizAudio.hidden = true;
     return;
   }
   renderQuiz();
@@ -937,8 +961,23 @@ practiceMode.addEventListener("change", () => {
   const writing = practiceMode.value === "writing";
   quizSettings.hidden = writing;
   writingSettings.hidden = !writing;
+  const prompt = quizSettings.querySelector("p");
+  const startButton = document.querySelector("#start-practice");
+  if (practiceMode.value === "tone") {
+    prompt.textContent = "Listen to each real vocabulary entry and identify its tone.";
+    startButton.textContent = "Start tone quiz";
+  } else if (practiceMode.value === "tone-pair") {
+    prompt.textContent = "Listen to a two-syllable vocabulary entry and identify its tone pair.";
+    startButton.textContent = "Start tone-pair drill";
+  } else {
+    prompt.textContent = "Ten quick multiple-choice questions alternate between Chinese and English.";
+    startButton.textContent = "Start a quiz";
+  }
   quizArea.hidden = true;
   writingArea.hidden = true;
+});
+quizAudio.addEventListener("click", () => {
+  if (quizAudioWord) speak(quizAudioWord, quizFeedback);
 });
 quizNext.addEventListener("click", () => {
   quizIndex += 1;

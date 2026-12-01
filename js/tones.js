@@ -14,5 +14,10 @@ export function toneForPinyinSyllable(syllable) {
 }
 
 export function getPinyinTones(pinyin) {
-  return String(pinyin ?? "").trim().split(/\s+/u).filter(Boolean).map(toneForPinyinSyllable);
+  const value = String(pinyin ?? "");
+  const markedTones = [...value.normalize("NFD").toLocaleLowerCase()]
+    .map((character) => TONE_MARKS[character])
+    .filter(Boolean);
+  if (markedTones.length) return markedTones;
+  return value.trim().split(/\s+/u).filter(Boolean).map(toneForPinyinSyllable);
 }

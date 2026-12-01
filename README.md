@@ -28,10 +28,9 @@ Run the unit tests with `npm test` (Node.js is required for tests only).
   standard, level, or review progress; switch between full details and a compact
   status-colored character grid.
 - **Search:** look up Chinese, pinyin, or English in the full vocabulary corpus.
-- **Practice:** ten-question multiple-choice quizzes and HanziWriter stroke-order
-  writing sessions with animation and quiz modes, vocabulary list and level
-  filters, separately scheduled production cards, and hints after three
-  handwriting mistakes.
+- **Practice:** multiple-choice vocabulary and tone-listening quizzes, two-tone
+  drills, and HanziWriter stroke-order writing sessions with animation and quiz
+  modes, separately scheduled production cards, and hints after three mistakes.
 - **Reader:** paste Chinese text and tap `Intl.Segmenter`-split words for
   dictionary matches.
 - **Pronunciation:** browser speech synthesis when supported by the device.

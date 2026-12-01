@@ -140,6 +140,8 @@
           <label class="field-label practice-mode-field" for="practice-mode">Practice type
             <select id="practice-mode">
               <option value="quiz">Vocabulary quiz</option>
+              <option value="tone">Tone listening</option>
+              <option value="tone-pair">Two-tone drill</option>
               <option value="writing">Writing practice</option>
             </select>
           </label>
@@ -185,6 +187,7 @@
           <section id="quiz-area" class="quiz-area" aria-labelledby="quiz-heading" hidden>
             <p id="quiz-position" class="eyebrow"></p>
             <h2 id="quiz-heading" class="quiz-prompt"></h2>
+            <button id="quiz-audio" class="icon-button" type="button" hidden>Play pronunciation 🔊</button>
             <div id="quiz-options" class="quiz-options"></div>
             <p id="quiz-feedback" class="message" role="status" aria-live="polite"></p>
             <button id="quiz-next" class="button" type="button" hidden>Next question</button>
